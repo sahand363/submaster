@@ -1,0 +1,475 @@
+'use strict';
+// SubMaster panel (English default, Persian fully supported, RTL).
+
+const T = {
+  en: {
+    loginHint: 'Sign in to manage your sources and merged subscriptions.', user: 'Username', pass: 'Password', signIn: 'Sign in', logout: 'Log out',
+    dash: 'Dashboard', sources: 'Sources', configs: 'Configs', users: 'Users', settings: 'Settings',
+    sourceStatus: 'Source status', refreshAll: 'Refresh all', open: 'Open', copy: 'Copy', copied: 'Copied', close: 'Close', cancel: 'Cancel', save: 'Save',
+    edit: 'Edit', del: 'Delete', confirmDel: 'Delete this?', refreshNow: 'Refresh now', refreshing: 'Refreshing…', search: 'Search', source: 'Source',
+    sourcesHint: 'Subscription links of your other panels. SubMaster only reads them; it never changes anything on those panels.',
+    addSource: 'Add source', configsHint: 'Pick which configs go into the merged subscriptions, and rewrite their address, port, SNI, Host or name.',
+    usersHint: 'Each user gets one subscription link with the configs you chose.', addUser: 'Add user',
+    selectAll: 'Select all', selectNone: 'Select none', included: 'included', total: 'total', of: 'of',
+    ok: 'OK', error: 'Error', never: 'never', neverFetched: 'not fetched yet', lastFetch: 'Last try', lastOK: 'Last success', ago: 'ago', disabled: 'Disabled', enabled: 'Enabled',
+    usingCache: 'Serving the last good copy from', noSources: 'No sources yet. Add the subscription link of one of your panels.', noUsers: 'No users yet.',
+    noConfigs: 'No configs (yet). Refresh the source or check its error.', pickSource: 'Add a source first.',
+    name: 'Name', flag: 'Flag (emoji or country code, e.g. DE)', url: 'Subscription URL', userAgent: 'User-Agent (empty = v2rayNG)', interval: 'Fetch every (minutes)',
+    proxy: 'Fetch through proxy (optional)', proxyPh: 'socks5://127.0.0.1:1080 or http://…', insecure: 'Accept any TLS certificate from this source',
+    includeNew: 'Include new configs from this source automatically', prefix: 'Put flag + source name before every config name', prefixText: 'Own prefix (empty = flag + name)',
+    ovTitle: 'Address override for the whole source', ovHint: 'Empty = keep. A config\'s own override wins over this one. SNI and Host stay as they were unless you set them.',
+    ovAddr: 'Address (IP or domain)', ovPort: 'Port', ovSNI: 'SNI', ovHost: 'Host header', remark: 'Name (remark)', remarkPh: 'empty = name from the source',
+    cfgEdit: 'Edit config', original: 'Original', result: 'Result', cantEdit: 'SubMaster cannot rewrite this kind of link; it is passed through as it is.',
+    note: 'Note', title: 'Profile title (empty = default)', infoMode: 'Traffic / expiry shown in the app', infoSum: 'Sum of all its sources', infoNone: 'None',
+    infoFrom: 'From source: ', access: 'Configs', accessAll: 'All selected configs (also future ones)', accessPick: 'Choose sources / configs',
+    srcNone: 'none', srcAll: 'all selected', srcPick: 'pick', subLink: 'Subscription link', newLink: 'New link', newLinkQ: 'Make a new link? The old link stops working.',
+    preview: 'Preview', lastSeen: 'Last update by app', cfgCount: 'configs', plainHint: 'Add ?format=plain for plain text.',
+    subSettings: 'Subscription', profileTitle: 'Default profile title', updateHours: 'Apps update every (hours)', subHost: 'Address in subscription links (empty = server)',
+    separator: 'Separator between prefix and name', subBase: 'Subscription links start with', saved: 'Saved',
+    backup: 'Backup / restore', backupHint: 'Sources, config choices, overrides, users and settings as one JSON file. The panel login is not included.', download: 'Download backup', restore: 'Restore from file',
+    restoreQ: 'Replace everything with this backup?', restored: 'Restored',
+    sshTitle: 'Login, ports, paths, SSL, update', sshHint: 'These are changed in the SSH menu on the server: run',
+    traffic: 'Traffic', expires: 'Expires', unlimited: 'unlimited', tokenHidden: 'hidden', show: 'Show', users0: 'users', configs0: 'configs', sources0: 'sources',
+    online: 'enabled', changed: 'changed',
+    themeT: 'Theme', thPal: 'Colour', thP_classic: 'Classic', thP_x1: 'X1', thP_x1v: 'X1 Violet', thP_x1m: 'X1 Mint', thMode: 'Mode',
+    thM_auto: 'Auto', thM_light: 'Light', thM_dark: 'Dark', thM_black: 'Black', thHc: 'High contrast', langT: 'Language', langQ: 'Search'
+  },
+  fa: {
+    loginHint: 'برای مدیریت منبع‌ها و اشتراک‌های ادغام‌شده وارد شوید.', user: 'نام کاربری', pass: 'رمز عبور', signIn: 'ورود', logout: 'خروج',
+    dash: 'داشبورد', sources: 'منبع‌ها', configs: 'کانفیگ‌ها', users: 'کاربران', settings: 'تنظیمات',
+    sourceStatus: 'وضعیت منبع‌ها', refreshAll: 'بروزرسانی همه', open: 'باز کردن', copy: 'کپی', copied: 'کپی شد', close: 'بستن', cancel: 'انصراف', save: 'ذخیره',
+    edit: 'ویرایش', del: 'حذف', confirmDel: 'حذف شود؟', refreshNow: 'بروزرسانی الان', refreshing: 'در حال بروزرسانی…', search: 'جستجو', source: 'منبع',
+    sourcesHint: 'لینک اشتراک پنل‌های دیگر شما. SubMaster فقط آن‌ها را می‌خواند و هیچ تغییری در آن پنل‌ها نمی‌دهد.',
+    addSource: 'افزودن منبع', configsHint: 'انتخاب کنید کدام کانفیگ‌ها در اشتراک‌های ادغام‌شده باشند و آدرس، پورت، SNI، Host یا نامشان را عوض کنید.',
+    usersHint: 'هر کاربر یک لینک اشتراک با کانفیگ‌های انتخاب‌شده می‌گیرد.', addUser: 'افزودن کاربر',
+    selectAll: 'انتخاب همه', selectNone: 'هیچ‌کدام', included: 'انتخاب‌شده', total: 'کل', of: 'از',
+    ok: 'سالم', error: 'خطا', never: 'هرگز', neverFetched: 'هنوز دریافت نشده', lastFetch: 'آخرین تلاش', lastOK: 'آخرین موفق', ago: 'پیش', disabled: 'غیرفعال', enabled: 'فعال',
+    usingCache: 'آخرین نسخه سالم ارائه می‌شود، از', noSources: 'هنوز منبعی نیست. لینک اشتراک یکی از پنل‌هایتان را اضافه کنید.', noUsers: 'هنوز کاربری نیست.',
+    noConfigs: 'کانفیگی نیست (هنوز). منبع را بروزرسانی کنید یا خطایش را ببینید.', pickSource: 'اول یک منبع اضافه کنید.',
+    name: 'نام', flag: 'پرچم (ایموجی یا کد کشور، مثلاً DE)', url: 'لینک اشتراک', userAgent: 'User-Agent (خالی = v2rayNG)', interval: 'دریافت هر چند دقیقه',
+    proxy: 'دریافت از طریق پروکسی (اختیاری)', proxyPh: 'socks5://127.0.0.1:1080 یا http://…', insecure: 'هر گواهی TLS این منبع پذیرفته شود',
+    includeNew: 'کانفیگ‌های جدید این منبع خودکار انتخاب شوند', prefix: 'پرچم + نام منبع قبل از نام هر کانفیگ', prefixText: 'پیشوند دلخواه (خالی = پرچم + نام)',
+    ovTitle: 'تغییر آدرس برای کل منبع', ovHint: 'خالی = بدون تغییر. تغییرِ خودِ هر کانفیگ بر این اولویت دارد. SNI و Host همان قبلی می‌مانند مگر اینکه خودتان تعیین کنید.',
+    ovAddr: 'آدرس (IP یا دامنه)', ovPort: 'پورت', ovSNI: 'SNI', ovHost: 'هدر Host', remark: 'نام (ریمارک)', remarkPh: 'خالی = نامِ منبع',
+    cfgEdit: 'ویرایش کانفیگ', original: 'اصلی', result: 'نتیجه', cantEdit: 'SubMaster نمی‌تواند این نوع لینک را تغییر دهد؛ همان‌طور که هست ارسال می‌شود.',
+    note: 'یادداشت', title: 'عنوان پروفایل (خالی = پیش‌فرض)', infoMode: 'حجم / انقضا در اپ', infoSum: 'جمع همه منبع‌هایش', infoNone: 'هیچ',
+    infoFrom: 'از منبع: ', access: 'کانفیگ‌ها', accessAll: 'همه کانفیگ‌های انتخاب‌شده (و بعدی‌ها)', accessPick: 'انتخاب منبع / کانفیگ',
+    srcNone: 'هیچ', srcAll: 'همه انتخاب‌شده‌ها', srcPick: 'انتخابی', subLink: 'لینک اشتراک', newLink: 'لینک جدید', newLinkQ: 'لینک جدید ساخته شود؟ لینک قبلی دیگر کار نمی‌کند.',
+    preview: 'پیش‌نمایش', lastSeen: 'آخرین بروزرسانی اپ', cfgCount: 'کانفیگ', plainHint: 'برای متن ساده ‎?format=plain‎ را اضافه کنید.',
+    subSettings: 'اشتراک', profileTitle: 'عنوان پیش‌فرض پروفایل', updateHours: 'بروزرسانی اپ‌ها هر چند ساعت', subHost: 'آدرس در لینک‌های اشتراک (خالی = سرور)',
+    separator: 'جداکننده پیشوند و نام', subBase: 'لینک‌های اشتراک با این شروع می‌شوند', saved: 'ذخیره شد',
+    backup: 'پشتیبان / بازگردانی', backupHint: 'منبع‌ها، انتخاب کانفیگ‌ها، تغییرات آدرس، کاربران و تنظیمات در یک فایل JSON. اطلاعات ورود پنل در آن نیست.', download: 'دانلود پشتیبان', restore: 'بازگردانی از فایل',
+    restoreQ: 'همه‌چیز با این پشتیبان جایگزین شود؟', restored: 'بازگردانی شد',
+    sshTitle: 'ورود، پورت‌ها، مسیرها، SSL، به‌روزرسانی', sshHint: 'این‌ها در منوی SSH روی سرور تغییر می‌کنند: اجرا کنید',
+    traffic: 'ترافیک', expires: 'انقضا', unlimited: 'نامحدود', tokenHidden: 'مخفی', show: 'نمایش', users0: 'کاربر', configs0: 'کانفیگ', sources0: 'منبع',
+    online: 'فعال', changed: 'تغییر کرده',
+    themeT: 'تم', thPal: 'رنگ', thP_classic: 'کلاسیک', thP_x1: 'X1', thP_x1v: 'X1 بنفش', thP_x1m: 'X1 نعنایی', thMode: 'حالت',
+    thM_auto: 'خودکار', thM_light: 'روشن', thM_dark: 'تاریک', thM_black: 'مشکی', thHc: 'کنتراست بالا', langT: 'زبان', langQ: 'جستجو'
+  }
+};
+const LANGS = [['en', 'English', 'English', false], ['fa', 'فارسی', 'Persian', true]];
+let lang = localStorage.getItem('submaster-lang') || 'en';
+if (!T[lang]) lang = 'en';
+const t = k => (T[lang] && T[lang][k]) || T.en[k] || k;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtB = n => { n = +n || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(2) : n) + ' ' + u[i]; };
+const ago = s => { if (!s) return '—'; const d = Math.max(0, Math.floor(Date.now() / 1000 - s)); let v; if (d < 60) v = d + 's'; else if (d < 3600) v = Math.floor(d / 60) + 'm'; else if (d < 86400) v = Math.floor(d / 3600) + 'h'; else v = Math.floor(d / 86400) + 'd'; return lang === 'fa' ? `${v} ${t('ago')}` : `${v} ${t('ago')}`; };
+const date = s => s ? new Date(s * 1000).toISOString().slice(0, 10) : t('never');
+const flagEmoji = f => { f = String(f || '').trim(); return /^[a-z]{2}$/i.test(f) ? String.fromCodePoint(...[...f.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : f; };
+const ltr = s => `<bdi dir="ltr">${esc(s)}</bdi>`;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  $('#themeBtn').title = t('themeT');
+  langPickers.forEach(p => p.set(lang, t('langT'), t('langQ')));
+}
+const langPickers = [...document.querySelectorAll('.lang-slot')].map(slot => XOLang.mount(slot, LANGS, lang, l => {
+  lang = l; localStorage.setItem('submaster-lang', l); applyLang(); render();
+}, t('langT')));
+
+// ---------- theme picker ----------
+function renderThemePop() {
+  const c = xoTheme.get(), pop = $('#thPop');
+  pop.innerHTML = `<div class="lbl">${t('thPal')}</div>
+    <div class="thsw">${XO_PALS.map(([k, col]) => `<button type="button" data-pal="${k}" title="${esc(t('thP_' + k))}" class="${c.pal === k && !c.acc ? 'on' : ''}" style="background:${col}"></button>`).join('')}</div>
+    <div class="lbl">${t('thMode')}</div>
+    <div class="thmode">${['auto', 'light', 'dark', 'black'].map(m => `<button type="button" data-mode="${m}" class="${c.mode === m ? 'on' : ''}">${t('thM_' + m)}</button>`).join('')}</div>
+    <div class="throw"><label><input type="checkbox" id="thHc"${c.hc ? ' checked' : ''}> ${t('thHc')}</label></div>`;
+}
+$('#themeBtn').onclick = e => { e.stopPropagation(); const pop = $('#thPop'); if (pop.classList.toggle('hidden')) return; renderThemePop(); };
+$('#thPop').addEventListener('click', e => {
+  e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pal) xoTheme.set({ pal: b.dataset.pal, acc: '' });
+  else if (b.dataset.mode) xoTheme.set({ mode: b.dataset.mode });
+  renderThemePop();
+});
+$('#thPop').addEventListener('change', e => { if (e.target.id === 'thHc') xoTheme.set({ hc: e.target.checked }); });
+document.addEventListener('click', () => $('#thPop').classList.add('hidden'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#thPop').classList.add('hidden'); closeModal(); } });
+
+// ---------- helpers ----------
+async function api(path, opts = {}) {
+  const o = { method: opts.method || (opts.body !== undefined ? 'POST' : 'GET'), headers: { 'X-Requested-With': 'submaster' }, credentials: 'same-origin' };
+  if (opts.body !== undefined) { o.body = JSON.stringify(opts.body); o.headers['Content-Type'] = 'application/json'; }
+  const r = await fetch('api/' + path, o);
+  if (r.status === 401 && path !== 'login') { showLogin(); throw new Error('login'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, ms = 2200) { const e = $('#toast'); e.textContent = msg; e.classList.remove('hidden'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.add('hidden'), ms); }
+async function copy(text) { try { await navigator.clipboard.writeText(text); } catch { const a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } toast(t('copied')); }
+function modal(html, wide) { const c = $('#modalCard'); c.className = 'card modal-card' + (wide ? ' wide' : ''); c.innerHTML = html; $('#modal').classList.remove('hidden'); return c; }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modalCard').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function qr(text, title) {
+  const m = modal(`<h3>${esc(title || 'QR')}</h3><img class="qr" src="api/qr?text=${encodeURIComponent(text)}" alt="QR"><div class="copy"><input readonly value="${esc(text)}"><button class="btn small" id="qc">${t('copy')}</button></div><div class="actions"><button class="btn wide" id="qx">${t('close')}</button></div>`);
+  m.querySelector('#qc').onclick = () => copy(text); m.querySelector('#qx').onclick = closeModal;
+}
+const fail = e => { if (e.message !== 'login') toast(t('error') + ': ' + e.message, 4500); };
+
+// ---------- login ----------
+function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target); $('#loginErr').textContent = '';
+  try { await api('login', { body: { user: f.get('user'), pass: f.get('pass') } }); start(); }
+  catch (er) { $('#loginErr').textContent = er.message; }
+};
+$('#logoutBtn').onclick = async () => { await api('logout', { body: {} }).catch(() => {}); showLogin(); };
+
+// ---------- views ----------
+const views = ['dash', 'sources', 'configs', 'users', 'settings'];
+let S = null, view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dash', cfgSrc = localStorage.getItem('submaster-cfgsrc') || '';
+function goView(v) {
+  view = v; location.hash = v;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  views.forEach(x => $('#view-' + x).classList.toggle('hidden', x !== v));
+  render();
+  if (v === 'configs') loadConfigs();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => goView(b.dataset.view));
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) goView(g.dataset.go); });
+
+async function load() { try { S = await api('state'); render(); } catch (e) { fail(e); } }
+function start() {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); applyLang(); goView(view); load();
+  clearInterval(window._lt); window._lt = setInterval(() => { if (document.visibilityState === 'visible' && $('#modal').classList.contains('hidden')) load(); }, 10000);
+}
+function render() {
+  if (!S) return;
+  $('#panelVer').textContent = 'v' + S.version;
+  const bad = S.sources.some(s => s.enabled && s.status.lastErr);
+  $('#hdrDot').classList.toggle('bad', bad);
+  if (view === 'dash') renderDash();
+  if (view === 'sources') renderSources();
+  if (view === 'configs') renderCfgSelect();
+  if (view === 'users') renderUsers();
+  if (view === 'settings') renderSettings();
+}
+
+function srcState(s) {
+  if (!s.enabled) return ['gray', t('disabled')];
+  if (s.status.busy) return ['gray', t('refreshing')];
+  if (s.status.lastErr) return ['bad', t('error')];
+  if (s.status.lastOK) return ['ok', t('ok')];
+  return ['gray', t('neverFetched')];
+}
+function infoText(i) {
+  if (!i) return '';
+  const used = (i.upload || 0) + (i.download || 0);
+  return `${t('traffic')}: ${ltr(fmtB(used) + ' / ' + (i.total ? fmtB(i.total) : '∞'))}` + (i.expire ? ` · ${t('expires')}: ${ltr(date(i.expire))}` : '');
+}
+function srcName(s) { return `${esc(flagEmoji(s.flag))} ${esc(s.name)}`.trim(); }
+function urlHost(u) { try { return new URL(u).host; } catch { return u; } }
+
+// ---------- dashboard ----------
+function renderDash() {
+  const en = S.sources.filter(s => s.enabled), okN = en.filter(s => !s.status.lastErr && s.status.lastOK).length;
+  $('#dSources').textContent = S.sources.length;
+  $('#dSourcesSub').innerHTML = `<span class="sm-ok">${okN} ${t('ok')}</span> · <span class="sm-bad">${en.length - okN} ${t('error')}</span>`;
+  const tot = S.sources.reduce((a, s) => a + s.status.count, 0), inc = S.sources.reduce((a, s) => a + s.status.included, 0);
+  $('#dConfigs').textContent = inc;
+  $('#dConfigsSub').textContent = `${t('included')} ${t('of')} ${tot}`;
+  $('#dUsers').textContent = S.users.length;
+  $('#dUsersSub').textContent = `${S.users.filter(u => u.enabled).length} ${t('enabled')}`;
+  $('#dSrcList').innerHTML = S.sources.length ? S.sources.map(s => {
+    const [cls, lbl] = srcState(s);
+    return `<div class="sm-row"><span class="sm-dot ${cls}"></span><div class="sm-main"><b>${srcName(s)}</b><div class="muted small">${lbl} · ${t('lastFetch')} ${ago(s.status.lastTry)} · ${s.status.included}/${s.status.count} ${t('configs0')}${s.status.lastErr ? `<div class="sm-err">${esc(s.status.lastErr)}</div>` : ''}</div></div></div>`;
+  }).join('') : `<div class="empty">${t('noSources')}</div>`;
+  $('#dUserList').innerHTML = S.users.length ? S.users.map(u => `<div class="sm-row"><span class="sm-dot ${u.enabled ? 'ok' : 'gray'}"></span><div class="sm-main"><b>${esc(u.name)}</b><div class="muted small">${u.count} ${t('configs0')} · ${t('lastSeen')}: ${u.lastSeen ? ago(u.lastSeen) : t('never')}</div></div><div class="actions"><button class="btn small" data-copy="${esc(u.url)}">${t('copy')}</button><button class="btn small ghost" data-qr="${esc(u.url)}" data-name="${esc(u.name)}">QR</button></div></div>`).join('') : `<div class="empty">${t('noUsers')}</div>`;
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]'); if (c) return copy(c.dataset.copy);
+  const q = e.target.closest('[data-qr]'); if (q) return qr(q.dataset.qr, q.dataset.name);
+});
+$('#dRefreshAll').onclick = async () => { await api('source/refresh', { body: { id: '' } }).catch(fail); toast(t('refreshing')); setTimeout(load, 3000); };
+
+// ---------- sources ----------
+function renderSources() {
+  const box = $('#srcList');
+  if (!S.sources.length) { box.innerHTML = `<div class="card empty">${t('noSources')}</div>`; return; }
+  box.innerHTML = S.sources.map(s => {
+    const [cls, lbl] = srcState(s), st = s.status, ov = s.override || {};
+    const ovTxt = [ov.address, ov.port, ov.sni && 'SNI ' + ov.sni, ov.host && 'Host ' + ov.host].filter(Boolean).join(' · ');
+    return `<div class="card">
+      <div class="ib-head"><div class="ib-title"><span class="sm-dot ${cls}"></span><b class="sm-name">${srcName(s)}</b><span class="pill ${cls === 'ok' ? '' : cls === 'bad' ? 'warn' : 'gray'}">${lbl}</span>${s.enabled ? '' : `<span class="pill gray">${t('disabled')}</span>`}</div>
+      <div class="actions"><button class="btn small" data-act="refresh" data-id="${s.id}">${t('refreshNow')}</button><button class="btn small" data-act="cfg" data-id="${s.id}">${t('configs')}</button><button class="btn small ghost" data-act="edit" data-id="${s.id}">${t('edit')}</button><button class="btn small ghost danger" data-act="del" data-id="${s.id}">${t('del')}</button></div></div>
+      <div class="sm-meta muted small">
+        <span>${ltr(urlHost(s.url))}</span>
+        <span>${t('lastFetch')}: ${ago(st.lastTry)}</span>
+        <span>${t('lastOK')}: ${st.lastOK ? ago(st.lastOK) : t('never')}</span>
+        <span>${st.included}/${st.count} ${t('included')}</span>
+        ${st.info ? `<span>${infoText(st.info)}</span>` : ''}
+        ${ovTxt ? `<span>→ ${ltr(ovTxt)}</span>` : ''}
+        ${s.proxy ? `<span>proxy ${ltr(urlHost(s.proxy))}</span>` : ''}
+      </div>
+      ${st.lastErr ? `<div class="sm-err">${esc(st.lastErr)}${st.lastOK ? `<br>${t('usingCache')} ${ltr(new Date(st.lastOK * 1000).toLocaleString())}` : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+$('#srcList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const s = S.sources.find(x => x.id === b.dataset.id); if (!s) return;
+  if (b.dataset.act === 'edit') return sourceForm(s);
+  if (b.dataset.act === 'cfg') { cfgSrc = s.id; localStorage.setItem('submaster-cfgsrc', s.id); return goView('configs'); }
+  if (b.dataset.act === 'del') { if (!confirm(t('confirmDel') + ' ' + s.name)) return; await api('source/delete', { body: { id: s.id } }).catch(fail); return load(); }
+  if (b.dataset.act === 'refresh') {
+    b.disabled = true; b.textContent = t('refreshing');
+    try { const r = await api('source/refresh', { body: { id: s.id } }); toast(r.ok ? t('ok') : t('error') + ': ' + r.error, r.ok ? 2000 : 5000); } catch (er) { fail(er); }
+    load();
+  }
+});
+$('#addSource').onclick = () => sourceForm(null);
+
+function ovFields(ov, prefix) {
+  ov = ov || {};
+  return `<label><span>${t('ovAddr')}</span><input name="${prefix}address" dir="ltr" value="${esc(ov.address || '')}"></label>
+    <label><span>${t('ovPort')}</span><input name="${prefix}port" type="number" min="1" max="65535" dir="ltr" value="${ov.port || ''}"></label>
+    <label><span>${t('ovSNI')}</span><input name="${prefix}sni" dir="ltr" value="${esc(ov.sni || '')}"></label>
+    <label><span>${t('ovHost')}</span><input name="${prefix}host" dir="ltr" value="${esc(ov.host || '')}"></label>`;
+}
+const readOv = (f, p = '') => ({ address: (f.get(p + 'address') || '').trim(), port: +f.get(p + 'port') || 0, sni: (f.get(p + 'sni') || '').trim(), host: (f.get(p + 'host') || '').trim() });
+const chk = (name, on, label) => `<label class="pitem sm-chk"><input type="checkbox" name="${name}"${on ? ' checked' : ''}> <span>${label}</span></label>`;
+
+function sourceForm(s) {
+  const n = !s; s = s || { enabled: true, interval: 10, includeNew: true, prefix: false };
+  const m = modal(`<h3>${n ? t('addSource') : t('edit') + ' · ' + srcName(s)}</h3>
+    <form id="sf">
+      <div class="form">
+        <label><span>${t('name')}</span><input name="name" required value="${esc(s.name || '')}"></label>
+        <label><span>${t('flag')}</span><input name="flag" value="${esc(s.flag || '')}"></label>
+      </div>
+      <label><span>${t('url')}</span><input name="url" required dir="ltr" placeholder="https://panel.example.com:2096/sub/…" value="${esc(s.url || '')}"></label>
+      <div class="form">
+        <label><span>${t('interval')}</span><input name="interval" type="number" min="1" max="1440" value="${s.interval || 10}"></label>
+        <label><span>${t('userAgent')}</span><input name="userAgent" dir="ltr" value="${esc(s.userAgent || '')}"></label>
+        <label><span>${t('proxy')}</span><input name="proxy" dir="ltr" placeholder="${esc(t('proxyPh'))}" value="${esc(s.proxy || '')}"></label>
+        <label><span>${t('prefixText')}</span><input name="prefixText" value="${esc(s.prefixText || '')}"></label>
+      </div>
+      <div class="stack sm-checks">
+        ${chk('enabled', s.enabled, t('enabled'))}
+        ${chk('includeNew', s.includeNew, t('includeNew'))}
+        ${chk('prefix', s.prefix, t('prefix'))}
+        ${chk('insecure', s.insecure, t('insecure'))}
+      </div>
+      <h4 class="sm-h4">${t('ovTitle')}</h4><p class="muted small">${t('ovHint')}</p>
+      <div class="form">${ovFields(s.override, 'ov_')}</div>
+      <p class="err" id="sfErr"></p>
+      <div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="sfX">${t('cancel')}</button></div>
+    </form>`, true);
+  m.querySelector('#sfX').onclick = closeModal;
+  m.querySelector('#sf').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const body = { id: s.id || '', name: f.get('name'), flag: f.get('flag'), url: f.get('url').trim(), interval: +f.get('interval') || 10, userAgent: f.get('userAgent'), proxy: f.get('proxy'),
+      prefixText: f.get('prefixText'), enabled: !!f.get('enabled'), includeNew: !!f.get('includeNew'), prefix: !!f.get('prefix'), insecure: !!f.get('insecure'), override: readOv(f, 'ov_') };
+    try { await api('source/save', { body }); closeModal(); toast(t('saved')); load(); setTimeout(load, 4000); }
+    catch (er) { m.querySelector('#sfErr').textContent = er.message; }
+  };
+}
+
+// ---------- configs ----------
+let CF = null;
+function renderCfgSelect() {
+  const sel = $('#cfgSource');
+  if (!S.sources.find(s => s.id === cfgSrc)) cfgSrc = S.sources[0] ? S.sources[0].id : '';
+  const html = S.sources.map(s => `<option value="${s.id}"${s.id === cfgSrc ? ' selected' : ''}>${srcName(s)} (${s.status.included}/${s.status.count})</option>`).join('');
+  if (sel.innerHTML !== html) sel.innerHTML = html;
+  if (!S.sources.length) { $('#cfgList').innerHTML = `<div class="card empty">${t('pickSource')}</div>`; $('#cfgInfo').textContent = ''; }
+}
+$('#cfgSource').onchange = e => { cfgSrc = e.target.value; localStorage.setItem('submaster-cfgsrc', cfgSrc); loadConfigs(); };
+$('#cfgSearch').oninput = () => renderConfigs();
+async function loadConfigs() {
+  if (!S) { setTimeout(loadConfigs, 300); return; }
+  renderCfgSelect();
+  if (!cfgSrc) return;
+  try { CF = await api('configs?source=' + encodeURIComponent(cfgSrc)); renderConfigs(); } catch (e) { fail(e); }
+}
+function renderConfigs() {
+  if (!CF) return;
+  const st = CF.status, q = $('#cfgSearch').value.trim().toLowerCase();
+  $('#cfgInfo').innerHTML = `${st.included}/${st.count} ${t('included')} · ${t('lastOK')}: ${st.lastOK ? ago(st.lastOK) : t('never')}${st.lastErr ? ` · <span class="sm-bad">${esc(st.lastErr)}</span>` : ''}`;
+  const list = CF.configs.filter(c => !q || [c.remark, c.host, c.proto, c.outRemark, c.outHost].join(' ').toLowerCase().includes(q));
+  if (!list.length) { $('#cfgList').innerHTML = `<div class="card empty">${t('noConfigs')}</div>`; return; }
+  $('#cfgList').innerHTML = list.map(c => {
+    const moved = c.outHost !== c.host || c.outPort !== c.port, renamed = c.outRemark !== c.remark;
+    return `<div class="card sm-cfg${c.include ? ' on' : ''}">
+      <label class="sm-inc"><input type="checkbox" data-inc="${c.id}"${c.include ? ' checked' : ''}></label>
+      <div class="sm-main">
+        <div class="sm-cfgtitle"><span class="pill">${esc(c.proto)}</span>${c.net && c.editable ? `<span class="pill gray">${esc(c.net)}</span>` : ''}${c.sec && c.sec !== 'none' ? `<span class="pill gray">${esc(c.sec)}</span>` : ''}<b class="sm-name">${esc(c.outRemark || c.remark || '—')}</b></div>
+        <div class="muted small sm-addr">${ltr((c.host.includes(':') ? '[' + c.host + ']' : c.host) + ':' + c.port)}${moved ? ` <span class="sm-arrow">→</span> <b>${ltr((c.outHost.includes(':') ? '[' + c.outHost + ']' : c.outHost) + ':' + c.outPort)}</b>` : ''}${renamed ? ` · ${t('original')}: ${esc(c.remark)}` : ''}</div>
+      </div>
+      <div class="actions"><button class="btn small ghost" data-cedit="${c.id}">${t('edit')}</button><button class="btn small ghost" data-copy="${esc(c.out)}">${t('copy')}</button></div>
+    </div>`;
+  }).join('');
+}
+$('#cfgList').addEventListener('change', async e => {
+  const id = e.target.dataset.inc; if (!id) return;
+  try { await api('configs/include', { body: { source: cfgSrc, ids: [id], include: e.target.checked } }); } catch (er) { fail(er); }
+  await loadConfigs(); load();
+});
+$('#cfgList').addEventListener('click', e => { const b = e.target.closest('[data-cedit]'); if (b) cfgForm(CF.configs.find(c => c.id === b.dataset.cedit)); });
+async function setAll(include) {
+  try { await api('configs/include', { body: { source: cfgSrc, all: true, include } }); } catch (er) { fail(er); }
+  await loadConfigs(); load();
+}
+$('#cfgAll').onclick = () => setAll(true);
+$('#cfgNone').onclick = () => setAll(false);
+$('#cfgRefresh').onclick = async () => {
+  if (!cfgSrc) return; const b = $('#cfgRefresh'); b.disabled = true;
+  try { const r = await api('source/refresh', { body: { id: cfgSrc } }); if (!r.ok) toast(t('error') + ': ' + r.error, 5000); } catch (er) { fail(er); }
+  b.disabled = false; await loadConfigs(); load();
+};
+function cfgForm(c) {
+  if (!c) return;
+  const m = modal(`<h3>${t('cfgEdit')}</h3>
+    <p class="muted small">${t('original')}: <span class="pill">${esc(c.proto)}</span> ${esc(c.remark)} · ${ltr(c.host + ':' + c.port)}${c.sni ? ' · SNI ' + ltr(c.sni) : ''}${c.hostHdr ? ' · Host ' + ltr(c.hostHdr) : ''}</p>
+    ${c.editable ? `<form id="cf">
+      <label><span>${t('remark')}</span><input name="remark" placeholder="${esc(t('remarkPh'))}" value="${esc(c.remarkOv || '')}"></label>
+      <div class="form">${ovFields(c.override, '')}</div>
+      <p class="muted small">${t('ovHint')}</p>
+      <p class="err" id="cfErr"></p>
+      <div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="cfX">${t('cancel')}</button></div>
+    </form>` : `<p class="sm-err">${t('cantEdit')}</p><form id="cf"><label><span>${t('remark')}</span><input name="remark" placeholder="${esc(t('remarkPh'))}" value="${esc(c.remarkOv || '')}"></label><p class="err" id="cfErr"></p><div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="cfX">${t('cancel')}</button></div></form>`}
+    <h4 class="sm-h4">${t('result')}</h4><textarea class="ports" rows="4" readonly>${esc(c.out)}</textarea>`, true);
+  m.querySelector('#cfX').onclick = closeModal;
+  m.querySelector('#cf').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    try { await api('configs/override', { body: { source: cfgSrc, id: c.id, remark: f.get('remark') || '', override: c.editable ? readOv(f) : {} } }); closeModal(); toast(t('saved')); loadConfigs(); }
+    catch (er) { m.querySelector('#cfErr').textContent = er.message; }
+  };
+}
+
+// ---------- users ----------
+function renderUsers() {
+  const box = $('#userList');
+  if (!S.users.length) { box.innerHTML = `<div class="card empty">${t('noUsers')}</div>`; return; }
+  box.innerHTML = S.users.map(u => `<div class="card">
+    <div class="ib-head"><div class="ib-title"><span class="sm-dot ${u.enabled ? 'ok' : 'gray'}"></span><b class="sm-name">${esc(u.name)}</b><span class="pill gray">${u.count} ${t('configs0')}</span>${u.enabled ? '' : `<span class="pill warn">${t('disabled')}</span>`}</div>
+      <div class="actions"><button class="btn small ghost" data-uact="prev" data-id="${u.id}">${t('preview')}</button><button class="btn small ghost" data-uact="edit" data-id="${u.id}">${t('edit')}</button><button class="btn small ghost" data-uact="tok" data-id="${u.id}">${t('newLink')}</button><button class="btn small ghost danger" data-uact="del" data-id="${u.id}">${t('del')}</button></div></div>
+    <div class="sm-sub"><div class="mono sub-url">${esc(u.url)}</div><div class="actions"><button class="btn small primary" data-copy="${esc(u.url)}">${t('copy')}</button><button class="btn small" data-qr="${esc(u.url)}" data-name="${esc(u.name)}">QR</button></div></div>
+    <div class="muted small sm-meta"><span>${t('lastSeen')}: ${u.lastSeen ? ago(u.lastSeen) : t('never')}</span>${u.note ? `<span>${esc(u.note)}</span>` : ''}</div>
+  </div>`).join('');
+}
+$('#userList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-uact]'); if (!b) return;
+  const u = S.users.find(x => x.id === b.dataset.id); if (!u) return;
+  if (b.dataset.uact === 'edit') return userForm(u);
+  if (b.dataset.uact === 'prev') return userPreview(u);
+  if (b.dataset.uact === 'del') { if (!confirm(t('confirmDel') + ' ' + u.name)) return; await api('user/delete', { body: { id: u.id } }).catch(fail); return load(); }
+  if (b.dataset.uact === 'tok') { if (!confirm(t('newLinkQ'))) return; await api('user/token', { body: { id: u.id } }).catch(fail); return load(); }
+});
+$('#addUser').onclick = () => userForm(null);
+
+async function userForm(u) {
+  const n = !u; u = u || { enabled: true, all: true, infoMode: 'sum', pick: {} };
+  const srcCfgs = {};
+  await Promise.all(S.sources.map(async s => { try { srcCfgs[s.id] = (await api('configs?source=' + s.id)).configs.filter(c => c.include); } catch { srcCfgs[s.id] = []; } }));
+  const pick = JSON.parse(JSON.stringify(u.pick || {}));
+  const srcMode = id => { const p = pick[id]; if (!p || !p.length) return 'none'; return p.includes('*') ? 'all' : 'pick'; };
+  const m = modal(`<h3>${n ? t('addUser') : t('edit') + ' · ' + esc(u.name)}</h3>
+    <form id="uf">
+      <div class="form">
+        <label><span>${t('name')}</span><input name="name" required value="${esc(u.name || '')}"></label>
+        <label><span>${t('note')}</span><input name="note" value="${esc(u.note || '')}"></label>
+        <label><span>${t('title')}</span><input name="title" value="${esc(u.title || '')}"></label>
+        <label><span>${t('infoMode')}</span><select name="infoMode">
+          <option value="sum"${u.infoMode === 'sum' ? ' selected' : ''}>${t('infoSum')}</option>
+          <option value="none"${u.infoMode === 'none' ? ' selected' : ''}>${t('infoNone')}</option>
+          ${S.sources.map(s => `<option value="src:${s.id}"${u.infoMode === 'src:' + s.id ? ' selected' : ''}>${t('infoFrom')}${srcName(s)}</option>`).join('')}
+        </select></label>
+      </div>
+      ${chk('enabled', u.enabled, t('enabled'))}
+      <h4 class="sm-h4">${t('access')}</h4>
+      <div class="stack sm-checks">
+        <label class="pitem sm-chk"><input type="radio" name="acc" value="all"${u.all ? ' checked' : ''}> <span>${t('accessAll')}</span></label>
+        <label class="pitem sm-chk"><input type="radio" name="acc" value="pick"${u.all ? '' : ' checked'}> <span>${t('accessPick')}</span></label>
+      </div>
+      <div id="pickBox" class="stack${u.all ? ' hidden' : ''}">
+        ${S.sources.map(s => `<div class="sm-pick" data-src="${s.id}">
+          <div class="row-between"><b>${srcName(s)}</b><select data-mode="${s.id}" class="sm-small-sel">
+            <option value="none"${srcMode(s.id) === 'none' ? ' selected' : ''}>${t('srcNone')}</option>
+            <option value="all"${srcMode(s.id) === 'all' ? ' selected' : ''}>${t('srcAll')} (${srcCfgs[s.id].length})</option>
+            <option value="pick"${srcMode(s.id) === 'pick' ? ' selected' : ''}>${t('srcPick')}</option></select></div>
+          <div class="pgrid sm-pgrid${srcMode(s.id) === 'pick' ? '' : ' hidden'}" data-list="${s.id}">
+            ${srcCfgs[s.id].map(c => `<label class="pitem"><input type="checkbox" data-c="${c.id}"${(pick[s.id] || []).includes(c.id) ? ' checked' : ''}> <span class="sm-name">${esc(c.outRemark || c.remark)}</span><small>${esc(c.proto)}</small></label>`).join('')}
+          </div></div>`).join('')}
+      </div>
+      <p class="err" id="ufErr"></p>
+      <div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="ufX">${t('cancel')}</button></div>
+    </form>`, true);
+  m.querySelector('#ufX').onclick = closeModal;
+  m.querySelectorAll('input[name=acc]').forEach(r => r.onchange = () => m.querySelector('#pickBox').classList.toggle('hidden', m.querySelector('input[name=acc]:checked').value === 'all'));
+  m.querySelectorAll('[data-mode]').forEach(sel => sel.onchange = () => m.querySelector(`[data-list="${sel.dataset.mode}"]`).classList.toggle('hidden', sel.value !== 'pick'));
+  m.querySelector('#uf').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const all = f.get('acc') === 'all', p = {};
+    if (!all) m.querySelectorAll('[data-mode]').forEach(sel => {
+      const id = sel.dataset.mode;
+      if (sel.value === 'all') p[id] = ['*'];
+      else if (sel.value === 'pick') { const ids = [...m.querySelectorAll(`[data-list="${id}"] input:checked`)].map(x => x.dataset.c); if (ids.length) p[id] = ids; }
+    });
+    const body = { id: u.id || '', name: f.get('name'), note: f.get('note'), title: f.get('title'), infoMode: f.get('infoMode'), enabled: !!f.get('enabled'), all, pick: p };
+    try { await api('user/save', { body }); closeModal(); toast(t('saved')); load(); }
+    catch (er) { m.querySelector('#ufErr').textContent = er.message; }
+  };
+}
+async function userPreview(u) {
+  try {
+    const r = await api('user/preview?id=' + u.id);
+    const m = modal(`<h3>${t('preview')} · ${esc(u.name)}</h3>
+      <div class="sm-sub"><div class="mono sub-url">${esc(r.url)}</div><div class="actions"><button class="btn small primary" data-copy="${esc(r.url)}">${t('copy')}</button><button class="btn small" data-qr="${esc(r.url)}" data-name="${esc(u.name)}">QR</button></div></div>
+      <p class="muted small">${t('plainHint')} ${r.info ? '· ' + infoText(r.info) : ''}</p>
+      <div class="sm-list">${r.links.map(l => `<div class="sm-row"><div class="sm-main"><b class="sm-name">${esc(l.remark)}</b><div class="mono small sm-link">${esc(l.link)}</div></div><button class="btn small ghost" data-copy="${esc(l.link)}">${t('copy')}</button></div>`).join('') || `<div class="empty">—</div>`}</div>
+      <div class="actions"><button class="btn wide" id="pvX">${t('close')}</button></div>`, true);
+    m.querySelector('#pvX').onclick = closeModal;
+  } catch (e) { fail(e); }
+}
+
+// ---------- settings ----------
+let setFilled = false;
+function renderSettings() {
+  const f = $('#setForm').elements;
+  if (!setFilled || !$('#setForm').contains(document.activeElement)) {
+    f.title.value = S.settings.title || ''; f.updateHours.value = S.settings.updateHours || 1;
+    f.subHost.value = S.settings.subHost || ''; f.separator.value = S.settings.separator || ' | '; setFilled = true;
+  }
+  $('#setSubBase').innerHTML = `${t('subBase')}: ${ltr(S.subBase)}`;
+}
+$('#setForm').onsubmit = async e => {
+  e.preventDefault(); const f = e.target.elements;
+  try { await api('settings', { body: { title: f.title.value, updateHours: +f.updateHours.value || 1, subHost: f.subHost.value, separator: f.separator.value } }); toast(t('saved')); setFilled = false; load(); }
+  catch (er) { fail(er); }
+};
+$('#restoreFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  if (!confirm(t('restoreQ'))) return;
+  try { const body = JSON.parse(await file.text()); await api('restore', { body }); toast(t('restored')); load(); }
+  catch (er) { fail(er); }
+};
+
+// ---------- boot ----------
+applyLang();
+api('me').then(r => r.authed ? start() : showLogin()).catch(showLogin);

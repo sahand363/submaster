@@ -1,0 +1,151 @@
+# SubMaster
+
+Many subscription links in, one link per user out.
+
+SubMaster runs on your Iran server. It **reads** the subscription links of
+your other panels (XRay One, 3x-ui / Sanaei, SixRay, Marzban, Hiddify, or
+any standard base64 / plain-text subscription), lets you pick which configs
+to keep, rewrites their address / port / SNI / Host / name, and serves one
+merged subscription link to each SubMaster user.
+
+It **never changes anything on the upstream panels**: it only sends GET
+requests to the subscription URLs you add.
+
+## Install
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/install.sh)
+```
+
+The installer asks nothing. It downloads the release binary
+(`submaster-linux-amd64` / `arm64`) with its SHA256 check, installs
+`submaster.service`, picks a free random panel port, a separate free random
+subscription port, two secret paths and a random login, prints them, and
+opens the SSH menu. Running it again updates the binary and keeps every
+setting. A given version: `bash <(curl -fsSL …/install.sh) v0.1.0`.
+
+## SSH menu
+
+Run `submaster` on the server:
+
+| # | Option |
+|---|--------|
+| 1 | Show panel URL / login |
+| 2 | Change username / password |
+| 3 | Change panel port |
+| 4 | Change panel secret path |
+| 5 | Change subscription port / path |
+| 6 | SSL certificate (Let's Encrypt, existing certbot/acme.sh cert, or own paths) |
+| 7 | Server address used in links |
+| 8 | Update SubMaster |
+| 9 | Restart SubMaster |
+| 10 | Status / logs |
+| 11 | Uninstall SubMaster |
+
+For a new Let's Encrypt certificate SubMaster answers the check itself. If
+something else holds port 80 (nginx, another Xray, a panel, a docker
+container) it uses nginx's webroot when possible, otherwise stops that
+service for a few seconds and **always** starts it again. SSH is never
+stopped. Certificates it issued are renewed automatically.
+
+## Features (v0.1.0)
+
+- **Sources**: name, flag (emoji or country code), enabled, own User-Agent
+  (default `v2rayNG`, so Marzban/Hiddify answer with share links), fetch
+  interval (default 10 min), optional fetch proxy (`http://`, `socks5://`) for
+  when the Iran server cannot reach a foreign panel directly, optional "accept
+  any TLS certificate". Base64 (standard / URL alphabet, padded or not,
+  wrapped) and plain-text lists are accepted: vless, vmess, trojan, ss,
+  hysteria2/hy2, tuic, wireguard, socks, http, and anything else is passed
+  through. `subscription-userinfo` is read. The last good copy is kept on
+  disk; when a fetch fails the cache keeps being served and the panel shows
+  the error and the last success time. "Refresh now" button.
+- **Configs**: per source, every config with name, protocol, transport,
+  address:port. Include per config or select all / none. Configs keep a
+  stable ID across refreshes (protocol + credential + server + port +
+  transport path; the remark is ignored because panels put the remaining
+  traffic in it), and when only a config's port or path changes upstream its
+  choices move with it. New configs follow the source's "include new
+  automatically" switch.
+- **Address override**: per source and per config (the config wins):
+  address, port, SNI, Host, plus a name override and a "flag + source name"
+  prefix. vmess is rewritten inside its base64 JSON; URL links only get
+  their host/port (and the parameters you set) replaced, every other
+  parameter stays byte for byte. When you move a config from a domain to
+  another address and it had no SNI/Host, the old domain is written into
+  `sni` / `host` so TLS and the Host header stay exactly as before.
+- **Users**: name, random 28-character token, enabled, note, own profile
+  title; all selected configs (also future ones) or chosen sources /
+  configs. One link each: `http(s)://host:subport/<subpath>/<token>`
+  (base64; `?format=plain` for plain text), with `profile-title`,
+  `profile-update-interval` and `subscription-userinfo` ("sum of all its
+  sources": upload/download/total summed, an unlimited source makes the sum
+  unlimited, expire = earliest; or "from source X"; or none). Copy button
+  and QR code. "New link" makes a new token.
+- **Separate subscription port/path** (like 3x-ui). The subscription port
+  answers nothing but `<subpath>/<token>`; everything else is a bare 404,
+  and the panel lives on its own secret path.
+- **Web panel**: login, dashboard (source status green/red, last fetch,
+  config counts, users), Sources, Configs, Users, Settings; mobile friendly;
+  English (default) and Persian with full RTL; themes from XRay One/SixRay;
+  all assets embedded.
+- **Data**: JSON in `/etc/submaster` (`panel.json`, `data.json`,
+  `cache/`), written atomically, mode 0600. Settings → backup / restore
+  (one JSON file).
+- **Security**: bcrypt password, HttpOnly SameSite=Strict session cookie,
+  CSRF header + Origin check on every change, login rate limit (5 tries / 5
+  min per IP), strict CSP.
+
+## Build
+
+```bash
+go vet ./... && go test ./...
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.1.0" -o submaster .
+```
+
+Releases: push a tag `vX.Y.Z`; GitHub Actions builds
+`submaster-linux-amd64`, `submaster-linux-arm64` and `SHA256SUMS`.
+
+---
+
+## فارسی
+
+SubMaster روی سرور ایران اجرا می‌شود. لینک اشتراک پنل‌های دیگر شما (XRay One،
+3x-ui / سنایی، SixRay، مرزبان، هیدیفای یا هر اشتراک استاندارد base64 / متنی)
+را **فقط می‌خواند**، شما انتخاب می‌کنید کدام کانفیگ‌ها بمانند، آدرس / پورت /
+SNI / Host / نامشان را عوض می‌کنید و هر کاربر SubMaster یک لینک اشتراک ادغام‌شده
+می‌گیرد. **هیچ تغییری در پنل‌های اصلی داده نمی‌شود.**
+
+### نصب
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/install.sh)
+```
+
+نصب‌کننده هیچ سؤالی نمی‌پرسد: فایل ریلیز را با بررسی SHA256 دانلود می‌کند،
+سرویس `submaster.service` را نصب می‌کند، یک پورت آزاد تصادفی برای پنل و یک پورت
+جدا برای اشتراک، دو مسیر مخفی و نام کاربری/رمز تصادفی می‌سازد، آن‌ها را نشان
+می‌دهد و منوی SSH را باز می‌کند. اجرای دوباره، برنامه را به‌روز می‌کند و
+تنظیمات می‌ماند. منو هر وقت با دستور `submaster` باز می‌شود (نمایش اطلاعات پنل،
+تغییر نام کاربری/رمز، پورت، مسیر، پورت/مسیر اشتراک، SSL، آدرس سرور، به‌روزرسانی،
+ری‌استارت، وضعیت/لاگ، حذف).
+
+### امکانات
+
+- **منبع‌ها**: نام، پرچم، فعال/غیرفعال، User-Agent دلخواه، فاصله دریافت (پیش‌فرض
+  ۱۰ دقیقه)، پروکسی اختیاری برای دریافت (اگر سرور ایران مستقیم به پنل خارج
+  نمی‌رسد)، پذیرش گواهی نامعتبر. اگر دریافت خطا بدهد آخرین نسخه سالم ارائه
+  می‌شود و خطا و زمان آخرین موفقیت در پنل دیده می‌شود. دکمه «بروزرسانی الان».
+- **کانفیگ‌ها**: انتخاب تکی یا همه؛ شناسه پایدار (با عوض شدن ریمارک یا حجم
+  باقی‌مانده، انتخاب‌ها از بین نمی‌رود)؛ کانفیگ‌های جدید طبق تنظیم منبع خودکار
+  انتخاب می‌شوند یا نه.
+- **تغییر آدرس**: برای کل منبع و برای هر کانفیگ: آدرس، پورت، SNI، Host، نام و
+  پیشوند «پرچم + نام منبع». در vmess داخل JSON تغییر می‌کند و در بقیه فقط
+  host/port عوض می‌شود و همه پارامترها دست‌نخورده می‌مانند؛ SNI و Host قبلی حفظ
+  می‌شوند مگر خودتان عوضشان کنید.
+- **کاربران**: نام، توکن تصادفی ۲۸ کاراکتری، فعال/غیرفعال، یادداشت؛ همه
+  کانفیگ‌های انتخاب‌شده یا منبع/کانفیگ دلخواه؛ نمایش حجم/انقضا (جمع منبع‌ها،
+  از یک منبع، یا هیچ)؛ دکمه کپی و QR؛ `?format=plain` برای متن ساده.
+- **پنل وب**: انگلیسی (پیش‌فرض) و فارسی کامل راست‌به‌چپ، مناسب موبایل،
+  پشتیبان‌گیری و بازگردانی در تنظیمات.
+- **امنیت**: رمز bcrypt، کوکی امن، محافظت CSRF، محدودیت تلاش ورود.

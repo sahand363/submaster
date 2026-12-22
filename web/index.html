@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f2">
+<meta name="robots" content="noindex,nofollow">
+<title>SubMaster</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<script src="theme.js?v=0.1.0"></script>
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<link rel="stylesheet" href="sm.css?v=0.1.0">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="loginForm" class="card login-card">
+    <div class="login-head"><div class="brand"><img class="logo" src="icon.svg" alt=""><span class="dot"></span>SubMaster</div><span class="lang-slot"></span></div>
+    <p class="muted" data-t="loginHint"></p>
+    <label><span data-t="user"></span><input name="user" autocomplete="username" required></label>
+    <label><span data-t="pass"></span><input name="pass" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary wide" data-t="signIn"></button>
+    <p id="loginErr" class="err"></p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="brand"><img class="logo" src="icon.svg" alt=""><span class="dot" id="hdrDot"></span>SubMaster <span id="panelVer" class="ver"></span></div>
+    <nav id="tabs">
+      <button data-view="dash" data-t="dash"></button>
+      <button data-view="sources" data-t="sources"></button>
+      <button data-view="configs" data-t="configs"></button>
+      <button data-view="users" data-t="users"></button>
+      <button data-view="settings" data-t="settings"></button>
+    </nav>
+    <div class="top-actions">
+      <span class="thwrap"><button id="themeBtn" class="btn ghost small" type="button" title="Theme" aria-haspopup="true">◐</button><div id="thPop" class="thpop hidden"></div></span>
+      <span class="lang-slot"></span>
+      <button id="logoutBtn" class="btn ghost small" data-t="logout"></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-dash" class="view">
+      <div class="grid">
+        <div class="card stat"><div class="label" data-t="sources"></div><div class="big" id="dSources">—</div><div class="muted" id="dSourcesSub"></div></div>
+        <div class="card stat"><div class="label" data-t="configs"></div><div class="big" id="dConfigs">—</div><div class="muted" id="dConfigsSub"></div></div>
+        <div class="card stat"><div class="label" data-t="users"></div><div class="big" id="dUsers">—</div><div class="muted" id="dUsersSub"></div></div>
+      </div>
+      <div class="card">
+        <div class="row-between"><h3 data-t="sourceStatus"></h3><button class="btn small" id="dRefreshAll" data-t="refreshAll"></button></div>
+        <div id="dSrcList" class="sm-list"></div>
+      </div>
+      <div class="card">
+        <div class="row-between"><h3 data-t="users"></h3><button class="glink" type="button" data-go="users" data-t="open"></button></div>
+        <div id="dUserList" class="sm-list"></div>
+      </div>
+    </section>
+
+    <section id="view-sources" class="view hidden">
+      <div class="row-between head"><div><h2 data-t="sources"></h2><p class="muted" data-t="sourcesHint"></p></div><button class="btn primary" id="addSource" data-t="addSource"></button></div>
+      <div id="srcList" class="stack"></div>
+    </section>
+
+    <section id="view-configs" class="view hidden">
+      <div class="row-between head"><div><h2 data-t="configs"></h2><p class="muted" data-t="configsHint"></p></div></div>
+      <div class="card sm-toolbar">
+        <label class="sm-grow"><span data-t="source"></span><select id="cfgSource"></select></label>
+        <label class="sm-grow"><span data-t="search"></span><input id="cfgSearch" type="search"></label>
+        <div class="actions">
+          <button class="btn small" id="cfgAll" data-t="selectAll"></button>
+          <button class="btn small ghost" id="cfgNone" data-t="selectNone"></button>
+          <button class="btn small ghost" id="cfgRefresh" data-t="refreshNow"></button>
+        </div>
+      </div>
+      <div id="cfgInfo" class="muted small"></div>
+      <div id="cfgList" class="stack"></div>
+    </section>
+
+    <section id="view-users" class="view hidden">
+      <div class="row-between head"><div><h2 data-t="users"></h2><p class="muted" data-t="usersHint"></p></div><button class="btn primary" id="addUser" data-t="addUser"></button></div>
+      <div id="userList" class="stack"></div>
+    </section>
+
+    <section id="view-settings" class="view hidden">
+      <div><h2 data-t="settings"></h2></div>
+      <form id="setForm" class="card">
+        <h3 data-t="subSettings"></h3>
+        <div class="form">
+          <label><span data-t="profileTitle"></span><input name="title"></label>
+          <label><span data-t="updateHours"></span><input name="updateHours" type="number" min="1" max="168"></label>
+          <label><span data-t="subHost"></span><input name="subHost" dir="ltr" placeholder="sub.example.com"></label>
+          <label><span data-t="separator"></span><input name="separator" dir="ltr"></label>
+        </div>
+        <p class="muted small" id="setSubBase"></p>
+        <div class="actions"><button class="btn primary" data-t="save"></button></div>
+      </form>
+      <div class="card">
+        <h3 data-t="backup"></h3>
+        <p class="muted" data-t="backupHint"></p>
+        <div class="actions">
+          <a class="btn" id="backupBtn" href="api/backup" data-t="download"></a>
+          <label class="btn ghost sm-file"><span data-t="restore"></span><input type="file" id="restoreFile" accept="application/json,.json"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-t="sshTitle"></h3>
+        <p class="muted" data-t="sshHint"></p>
+        <pre class="log">submaster</pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden"><div id="modalCard" class="card modal-card"></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="langpick.js?v=0.1.0"></script>
+<script src="app.js?v=0.1.0"></script>
+</body>
+</html>

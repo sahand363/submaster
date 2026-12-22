@@ -1,0 +1,230 @@
+package main
+
+// Data on disk, all JSON in the data directory (/etc/submaster), written
+// atomically (temp file + fsync + rename):
+//
+//	panel.json        login, ports, secret paths, SSL (changed from the SSH menu)
+//	data.json         sources, config choices, users, settings (the web panel)
+//	cache/<id>.json   last good copy of each source's subscription
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type PanelConfig struct {
+	User       string `json:"user"`
+	PassHash   string `json:"passHash"`
+	InitPass   string `json:"initPass,omitempty"` // installer password until the admin sets their own
+	Port       int    `json:"port"`
+	BasePath   string `json:"basePath"`
+	SubPort    int    `json:"subPort"`
+	SubPath    string `json:"subPath"`
+	PublicHost string `json:"publicHost,omitempty"`
+	Domain     string `json:"domain,omitempty"`
+	CertFile   string `json:"certFile,omitempty"`
+	KeyFile    string `json:"keyFile,omitempty"`
+	Managed    bool   `json:"managed,omitempty"`
+	AcmeEmail  string `json:"acmeEmail,omitempty"`
+	AcmeMethod string `json:"acmeMethod,omitempty"`
+}
+
+func LoadPanelConfig(dir string) PanelConfig {
+	var c PanelConfig
+	b, err := os.ReadFile(filepath.Join(dir, "panel.json"))
+	if err == nil {
+		_ = json.Unmarshal(b, &c)
+	}
+	c.BasePath = normBase(orDefault(c.BasePath, "/"))
+	if c.SubPath != "" {
+		c.SubPath = normBase(c.SubPath)
+	}
+	return c
+}
+
+func SavePanelConfig(dir string, c PanelConfig) error {
+	b, _ := json.MarshalIndent(c, "", "  ")
+	return writeAtomic(filepath.Join(dir, "panel.json"), b, 0o600)
+}
+
+// normBase: "/x/y/" form.
+func normBase(p string) string {
+	p = "/" + strings.Trim(strings.TrimSpace(p), "/") + "/"
+	if p == "//" {
+		return "/"
+	}
+	return p
+}
+
+// ConfigSet: the admin's choices for one upstream config.
+type ConfigSet struct {
+	Include  bool     `json:"include"`
+	Override Override `json:"override,omitempty"`
+	Remark   string   `json:"remark,omitempty"` // replaces the upstream remark
+	Alt      string   `json:"alt,omitempty"`    // AltKey hash, to follow a moved port/path
+	Seen     int64    `json:"seen,omitempty"`   // last time it was in the source
+}
+
+type Source struct {
+	ID         string                `json:"id"`
+	Name       string                `json:"name"`
+	Flag       string                `json:"flag,omitempty"` // emoji or 2-letter country code
+	URL        string                `json:"url"`
+	Enabled    bool                  `json:"enabled"`
+	UserAgent  string                `json:"userAgent,omitempty"`
+	Interval   int                   `json:"interval"` // minutes
+	Proxy      string                `json:"proxy,omitempty"`
+	Insecure   bool                  `json:"insecure,omitempty"` // accept any TLS certificate from the source
+	IncludeNew bool                  `json:"includeNew"`
+	Prefix     bool                  `json:"prefix"`               // put "flag name" before every remark
+	PrefixText string                `json:"prefixText,omitempty"` // own prefix instead of "flag name"
+	Override   Override              `json:"override,omitempty"`
+	Configs    map[string]*ConfigSet `json:"configs"`
+	Created    int64                 `json:"created"`
+}
+
+// UserPick: what a user gets from one source ("*" = every included config).
+type User struct {
+	ID       string              `json:"id"`
+	Name     string              `json:"name"`
+	Token    string              `json:"token"`
+	Enabled  bool                `json:"enabled"`
+	Note     string              `json:"note,omitempty"`
+	All      bool                `json:"all"`            // every included config of every source
+	Pick     map[string][]string `json:"pick,omitempty"` // source id -> config ids or ["*"]
+	InfoMode string              `json:"infoMode"`       // "sum" | "none" | "src:<source id>"
+	Title    string              `json:"title,omitempty"`
+	Created  int64               `json:"created"`
+	LastSeen int64               `json:"lastSeen,omitempty"`
+}
+
+type Settings struct {
+	Title       string `json:"title"`       // profile-title (default; users may have their own)
+	UpdateHours int    `json:"updateHours"` // profile-update-interval
+	SubHost     string `json:"subHost,omitempty"`
+	Separator   string `json:"separator,omitempty"` // between prefix and remark
+}
+
+type State struct {
+	Sources  []*Source `json:"sources"`
+	Users    []*User   `json:"users"`
+	Settings Settings  `json:"settings"`
+}
+
+func (s *State) Source(id string) *Source {
+	for _, x := range s.Sources {
+		if x.ID == id {
+			return x
+		}
+	}
+	return nil
+}
+
+func (s *State) User(id string) *User {
+	for _, x := range s.Users {
+		if x.ID == id {
+			return x
+		}
+	}
+	return nil
+}
+
+func (s *State) normalize() {
+	if s.Sources == nil {
+		s.Sources = []*Source{}
+	}
+	if s.Users == nil {
+		s.Users = []*User{}
+	}
+	if s.Settings.Title == "" {
+		s.Settings.Title = "SubMaster"
+	}
+	if s.Settings.UpdateHours <= 0 {
+		s.Settings.UpdateHours = 1
+	}
+	if s.Settings.Separator == "" {
+		s.Settings.Separator = " | "
+	}
+	for _, x := range s.Sources {
+		if x.Configs == nil {
+			x.Configs = map[string]*ConfigSet{}
+		}
+		if x.Interval <= 0 {
+			x.Interval = 10
+		}
+	}
+	for _, u := range s.Users {
+		if u.InfoMode == "" {
+			u.InfoMode = "sum"
+		}
+	}
+}
+
+// Store keeps data.json in memory and writes every change atomically.
+type Store struct {
+	mu   sync.Mutex
+	path string
+	st   *State
+}
+
+func OpenStore(dir string) (*Store, error) {
+	s := &Store{path: filepath.Join(dir, "data.json"), st: &State{}}
+	b, err := os.ReadFile(s.path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	if len(b) > 0 {
+		if err := json.Unmarshal(b, s.st); err != nil {
+			return nil, err
+		}
+	}
+	s.st.normalize()
+	return s, nil
+}
+
+// Get returns a deep copy.
+func (s *Store) Get() *State {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return cloneState(s.st)
+}
+
+func cloneState(st *State) *State {
+	b, _ := json.Marshal(st)
+	c := &State{}
+	_ = json.Unmarshal(b, c)
+	c.normalize()
+	return c
+}
+
+// Update changes the state and saves it; nothing changes when f fails.
+func (s *Store) Update(f func(*State) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := cloneState(s.st)
+	if err := f(c); err != nil {
+		return err
+	}
+	c.normalize()
+	b, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := writeAtomic(s.path, b, 0o600); err != nil {
+		return err
+	}
+	s.st = c
+	return nil
+}
+
+// Replace swaps in a whole state (restore from backup).
+func (s *Store) Replace(st *State) error {
+	return s.Update(func(c *State) error { *c = *st; return nil })
+}
+
+func nowUnix() int64 { return time.Now().Unix() }
