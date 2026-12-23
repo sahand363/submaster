@@ -67,6 +67,31 @@ const T = {
     thM_auto: 'خودکار', thM_light: 'روشن', thM_dark: 'تاریک', thM_black: 'مشکی', thHc: 'کنتراست بالا', langT: 'زبان', langQ: 'جستجو'
   }
 };
+
+Object.assign(T.en, {
+  namingT: 'Config names', namingHint: 'A template for the names of all configs. Placeholders that have no value vanish together with their separator. Empty template = names as in v0.1.0 (optional flag + source prefix below each source). A name you type for one config always wins.',
+  nmTemplate: 'Template', nmSep: 'Separator ({sep})', nmCounter: 'Numbering {n}', nmCntCountry: 'Per country (1, 2, 3 … for every country)', nmCntName: 'Only names that repeat',
+  nmPrefix: 'Prefix (before every name)', nmSuffix: 'Suffix (after every name)', nmClear: 'No template (v0.1.0 names)', nmNoPreview: 'No configs to preview yet.', nmMore: 'more',
+  ph_flag: 'flag', ph_country: 'country', ph_country_fa: 'country (Persian)', ph_cc: 'code', ph_source: 'source', ph_name: 'clean name', ph_orig: 'original name',
+  ph_proto: 'protocol', ph_net: 'transport', ph_sec: 'security', ph_n: 'number', ph_n_fa: 'Persian number', ph_sep: 'separator',
+  srcNaming: 'Names', nameMode: 'Naming', nmGlobal: 'Global template (Settings)', nmOwn: 'Own template for this source', nmOriginal: 'Keep the names from the source',
+  srcCountry: 'Country of this source', cpAuto: 'Detect from the name', cpSearch: 'Search country…', countryFallback: 'Use this country only when a config name has none',
+  showInfo: 'Show info lines (remaining traffic / days) in users\' subscriptions', legacyHint: 'Used only when no template applies:',
+  cfgCountry: 'Country', detected: 'Found in the name', noneDetected: 'none found', infoLine: 'info',
+  seps: 'Separator'
+});
+Object.assign(T.fa, {
+  namingT: 'نام کانفیگ‌ها', namingHint: 'یک الگو برای نام همه کانفیگ‌ها. جایگزین‌هایی که مقدار ندارند همراه جداکننده‌شان حذف می‌شوند. الگوی خالی = نام‌ها مثل نسخه 0.1.0 (پیشوند اختیاری پرچم + منبع در تنظیمات هر منبع). نامی که برای یک کانفیگ خودتان بنویسید همیشه اولویت دارد.',
+  nmTemplate: 'الگو', nmSep: 'جداکننده ({sep})', nmCounter: 'شماره‌گذاری {n}', nmCntCountry: 'برای هر کشور (۱، ۲، ۳ … برای هر کشور)', nmCntName: 'فقط نام‌های تکراری',
+  nmPrefix: 'پیشوند (قبل از هر نام)', nmSuffix: 'پسوند (بعد از هر نام)', nmClear: 'بدون الگو (نام‌های نسخه 0.1.0)', nmNoPreview: 'هنوز کانفیگی برای پیش‌نمایش نیست.', nmMore: 'بیشتر',
+  ph_flag: 'پرچم', ph_country: 'کشور', ph_country_fa: 'کشور (فارسی)', ph_cc: 'کد', ph_source: 'منبع', ph_name: 'نام تمیز', ph_orig: 'نام اصلی',
+  ph_proto: 'پروتکل', ph_net: 'ترنسپورت', ph_sec: 'امنیت', ph_n: 'شماره', ph_n_fa: 'شماره فارسی', ph_sep: 'جداکننده',
+  srcNaming: 'نام‌ها', nameMode: 'نام‌گذاری', nmGlobal: 'الگوی کلی (تنظیمات)', nmOwn: 'الگوی جدا برای این منبع', nmOriginal: 'نام‌های خود منبع بماند',
+  srcCountry: 'کشور این منبع', cpAuto: 'تشخیص از روی نام', cpSearch: 'جستجوی کشور…', countryFallback: 'این کشور فقط وقتی استفاده شود که نام کانفیگ کشوری ندارد',
+  showInfo: 'خط‌های اطلاعات (حجم / روز باقی‌مانده) در اشتراک کاربران نمایش داده شود', legacyHint: 'فقط وقتی هیچ الگویی اعمال نمی‌شود:',
+  cfgCountry: 'کشور', detected: 'پیدا شده در نام', noneDetected: 'پیدا نشد', infoLine: 'اطلاعات',
+  seps: 'جداکننده'
+});
 const LANGS = [['en', 'English', 'English', false], ['fa', 'فارسی', 'Persian', true]];
 let lang = localStorage.getItem('submaster-lang') || 'en';
 if (!T[lang]) lang = 'en';
@@ -254,8 +279,10 @@ function ovFields(ov, prefix) {
 const readOv = (f, p = '') => ({ address: (f.get(p + 'address') || '').trim(), port: +f.get(p + 'port') || 0, sni: (f.get(p + 'sni') || '').trim(), host: (f.get(p + 'host') || '').trim() });
 const chk = (name, on, label) => `<label class="pitem sm-chk"><input type="checkbox" name="${name}"${on ? ' checked' : ''}> <span>${label}</span></label>`;
 
-function sourceForm(s) {
+async function sourceForm(s) {
+  await ensureCountries();
   const n = !s; s = s || { enabled: true, interval: 10, includeNew: true, prefix: false };
+  const own = s.naming || {};
   const m = modal(`<h3>${n ? t('addSource') : t('edit') + ' · ' + srcName(s)}</h3>
     <form id="sf">
       <div class="form">
@@ -267,27 +294,122 @@ function sourceForm(s) {
         <label><span>${t('interval')}</span><input name="interval" type="number" min="1" max="1440" value="${s.interval || 10}"></label>
         <label><span>${t('userAgent')}</span><input name="userAgent" dir="ltr" value="${esc(s.userAgent || '')}"></label>
         <label><span>${t('proxy')}</span><input name="proxy" dir="ltr" placeholder="${esc(t('proxyPh'))}" value="${esc(s.proxy || '')}"></label>
-        <label><span>${t('prefixText')}</span><input name="prefixText" value="${esc(s.prefixText || '')}"></label>
       </div>
       <div class="stack sm-checks">
         ${chk('enabled', s.enabled, t('enabled'))}
         ${chk('includeNew', s.includeNew, t('includeNew'))}
-        ${chk('prefix', s.prefix, t('prefix'))}
         ${chk('insecure', s.insecure, t('insecure'))}
       </div>
+      <h4 class="sm-h4">${t('srcNaming')}</h4>
+      <div class="form">
+        <label><span>${t('nameMode')}</span><select name="nameMode">
+          <option value=""${!s.nameMode ? ' selected' : ''}>${t('nmGlobal')}</option>
+          <option value="own"${s.nameMode === 'own' ? ' selected' : ''}>${t('nmOwn')}</option>
+          <option value="original"${s.nameMode === 'original' ? ' selected' : ''}>${t('nmOriginal')}</option></select></label>
+        <label><span>${t('srcCountry')}</span>${countryPicker('country', s.country)}</label>
+      </div>
+      <div id="sfOwn" class="${s.nameMode === 'own' ? '' : 'hidden'}">
+        <div class="sm-presets" data-presets="sfTpl"></div>
+        <label><span>${t('nmTemplate')}</span><input name="ownTemplate" id="sfTpl" dir="auto" autocomplete="off" spellcheck="false" value="${esc(own.template || '')}"></label>
+        <div class="sm-chips" data-chips="sfTpl"></div>
+      </div>
+      <div class="stack sm-checks">
+        ${chk('countryFallback', s.countryFallback, t('countryFallback'))}
+        ${chk('showInfo', !s.hideInfo, t('showInfo'))}
+      </div>
+      <p class="muted small">${t('legacyHint')}</p>
+      <div class="form">
+        <label><span>${t('prefixText')}</span><input name="prefixText" value="${esc(s.prefixText || '')}"></label>
+      </div>
+      <div class="stack sm-checks">${chk('prefix', s.prefix, t('prefix'))}</div>
+      ${n ? '' : `<h4 class="sm-h4">${t('preview')}</h4><div id="sfPreview" class="sm-preview"></div>`}
       <h4 class="sm-h4">${t('ovTitle')}</h4><p class="muted small">${t('ovHint')}</p>
       <div class="form">${ovFields(s.override, 'ov_')}</div>
       <p class="err" id="sfErr"></p>
       <div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="sfX">${t('cancel')}</button></div>
     </form>`, true);
+  const form = m.querySelector('#sf');
+  const read = () => {
+    const f = new FormData(form);
+    return { id: s.id || '', name: f.get('name'), flag: f.get('flag'), url: f.get('url').trim(), interval: +f.get('interval') || 10, userAgent: f.get('userAgent'), proxy: f.get('proxy'),
+      prefixText: f.get('prefixText'), enabled: !!f.get('enabled'), includeNew: !!f.get('includeNew'), prefix: !!f.get('prefix'), insecure: !!f.get('insecure'), override: readOv(f, 'ov_'),
+      nameMode: f.get('nameMode') || '', naming: f.get('ownTemplate') ? { ...own, template: f.get('ownTemplate') } : null, country: f.get('country') || '',
+      countryFallback: !!f.get('countryFallback'), hideInfo: !f.get('showInfo') };
+  };
+  const prev = debounce(async () => {
+    const box = m.querySelector('#sfPreview'); if (!box) return;
+    try { const r = await api('naming/preview', { body: { source: read(), limit: 30 } }); renderPreview(box, r); } catch (er) { box.textContent = er.message; }
+  }, 300);
+  mountNamingUI(m, prev);
+  wireCountryPickers(m, prev);
+  form.addEventListener('input', prev); form.addEventListener('change', e => {
+    if (e.target.name === 'nameMode') m.querySelector('#sfOwn').classList.toggle('hidden', e.target.value !== 'own');
+    prev();
+  });
+  prev();
   m.querySelector('#sfX').onclick = closeModal;
-  m.querySelector('#sf').onsubmit = async e => {
-    e.preventDefault(); const f = new FormData(e.target);
-    const body = { id: s.id || '', name: f.get('name'), flag: f.get('flag'), url: f.get('url').trim(), interval: +f.get('interval') || 10, userAgent: f.get('userAgent'), proxy: f.get('proxy'),
-      prefixText: f.get('prefixText'), enabled: !!f.get('enabled'), includeNew: !!f.get('includeNew'), prefix: !!f.get('prefix'), insecure: !!f.get('insecure'), override: readOv(f, 'ov_') };
-    try { await api('source/save', { body }); closeModal(); toast(t('saved')); load(); setTimeout(load, 4000); }
+  form.onsubmit = async e => {
+    e.preventDefault();
+    try { await api('source/save', { body: read() }); closeModal(); toast(t('saved')); load(); setTimeout(load, 4000); }
     catch (er) { m.querySelector('#sfErr').textContent = er.message; }
   };
+}
+
+// ---------- naming helpers ----------
+const PRESETS = ['{flag} {country} | {proto}', '{flag} {country_fa} {n_fa}', '{flag} {cc}-{n} · {source}', '{flag} {country} • {sec} {net}', '{name}'];
+const PHS = ['flag', 'country', 'country_fa', 'cc', 'n', 'n_fa', 'source', 'name', 'orig', 'proto', 'net', 'sec', 'sep'];
+const SEPS = [' | ', ' • ', ' ─ ', ' - ', ' · '];
+let CTRY = null;
+async function ensureCountries() { if (!CTRY) { try { CTRY = (await api('countries')).countries; } catch { CTRY = []; } } return CTRY; }
+const ctryLabel = code => { const c = (CTRY || []).find(x => x.code === code); return c ? `${c.flag} ${lang === 'fa' ? c.fa : c.en} (${c.code})` : ''; };
+const normQ = q => String(q || '').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, '').trim();
+function debounce(f, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => f(...a), ms); }; }
+function insertAt(inp, text) {
+  const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? inp.value.length;
+  const before = inp.value.slice(0, a), pad = before && !/\s$/.test(before) && text !== '{sep}' ? ' ' : '';
+  inp.value = before + pad + text + inp.value.slice(b);
+  const pos = (before + pad + text).length; inp.focus(); inp.setSelectionRange(pos, pos);
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// mountNamingUI fills the preset buttons and placeholder chips inside root.
+function mountNamingUI(root, onChange) {
+  root.querySelectorAll('[data-chips]').forEach(box => {
+    const inp = root.querySelector('#' + box.dataset.chips);
+    box.innerHTML = PHS.map(p => `<button type="button" data-ph="${p}">{${p}}<small>${esc(t('ph_' + p))}</small></button>`).join('');
+    box.onclick = e => { const b = e.target.closest('[data-ph]'); if (b) insertAt(inp, '{' + b.dataset.ph + '}'); };
+  });
+  root.querySelectorAll('[data-presets]').forEach(box => {
+    const inp = root.querySelector('#' + box.dataset.presets);
+    box.innerHTML = PRESETS.map(p => `<button type="button" data-pre="${esc(p)}">${esc(p)}</button>`).join('');
+    box.onclick = e => { const b = e.target.closest('[data-pre]'); if (b) { inp.value = b.dataset.pre; inp.dispatchEvent(new Event('input', { bubbles: true })); if (onChange) onChange(); } };
+  });
+}
+function renderPreview(box, r) {
+  if (!r.items || !r.items.length) { box.innerHTML = `<p class="muted small">${t('nmNoPreview')}</p>`; return; }
+  box.innerHTML = r.items.map(i => `<div class="sm-prow"><b>${esc(i.name || '—')}</b><span class="muted">${i.info ? `<span class="pill gray">${t('infoLine')}</span> ` : ''}${esc(i.orig)}</span></div>`).join('') +
+    (r.total > r.items.length ? `<p class="muted small">+${r.total - r.items.length} ${t('nmMore')}</p>` : '');
+}
+function countryPicker(name, value) {
+  return `<div class="cp"><input type="hidden" name="${name}" value="${esc(value || '')}"><input class="cp-q" type="search" autocomplete="off" placeholder="${esc(value ? t('cpSearch') : t('cpAuto'))}" value="${esc(ctryLabel(value))}"><div class="cp-list hidden"></div></div>`;
+}
+function wireCountryPickers(root, onChange) {
+  root.querySelectorAll('.cp').forEach(cp => {
+    const hid = cp.querySelector('input[type=hidden]'), q = cp.querySelector('.cp-q'), list = cp.querySelector('.cp-list');
+    const show = () => {
+      const s = normQ(q.value === ctryLabel(hid.value) ? '' : q.value);
+      const hits = (CTRY || []).filter(c => !s || c.code.toLowerCase() === s || normQ(c.en).includes(s) || normQ(c.fa).includes(s)).slice(0, 60);
+      list.innerHTML = `<button type="button" data-cc=""><small>${esc(t('cpAuto'))}</small></button>` +
+        hits.map(c => `<button type="button" data-cc="${c.code}">${c.flag} ${esc(lang === 'fa' ? c.fa : c.en)} <small>${esc(lang === 'fa' ? c.en : c.fa)} · ${c.code}</small></button>`).join('');
+      list.classList.remove('hidden');
+    };
+    q.addEventListener('focus', show); q.addEventListener('input', e => { e.stopPropagation(); show(); });
+    q.addEventListener('blur', () => setTimeout(() => { list.classList.add('hidden'); if (!q.value.trim()) { hid.value = ''; } q.value = ctryLabel(hid.value); q.placeholder = t('cpAuto'); if (onChange) onChange(); }, 180));
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => {
+      const b = e.target.closest('[data-cc]'); if (!b) return;
+      hid.value = b.dataset.cc; q.value = ctryLabel(hid.value); list.classList.add('hidden'); q.blur(); if (onChange) onChange();
+    });
+  });
 }
 
 // ---------- configs ----------
@@ -318,7 +440,7 @@ function renderConfigs() {
     return `<div class="card sm-cfg${c.include ? ' on' : ''}">
       <label class="sm-inc"><input type="checkbox" data-inc="${c.id}"${c.include ? ' checked' : ''}></label>
       <div class="sm-main">
-        <div class="sm-cfgtitle"><span class="pill">${esc(c.proto)}</span>${c.net && c.editable ? `<span class="pill gray">${esc(c.net)}</span>` : ''}${c.sec && c.sec !== 'none' ? `<span class="pill gray">${esc(c.sec)}</span>` : ''}<b class="sm-name">${esc(c.outRemark || c.remark || '—')}</b></div>
+        <div class="sm-cfgtitle"><span class="pill">${esc(c.proto)}</span>${c.net && c.editable ? `<span class="pill gray">${esc(c.net)}</span>` : ''}${c.sec && c.sec !== 'none' ? `<span class="pill gray">${esc(c.sec)}</span>` : ''}${c.info ? `<span class="pill warn">${t('infoLine')}</span>` : ''}<b class="sm-name">${esc(c.outRemark || c.remark || '—')}</b></div>
         <div class="muted small sm-addr">${ltr((c.host.includes(':') ? '[' + c.host + ']' : c.host) + ':' + c.port)}${moved ? ` <span class="sm-arrow">→</span> <b>${ltr((c.outHost.includes(':') ? '[' + c.outHost + ']' : c.outHost) + ':' + c.outPort)}</b>` : ''}${renamed ? ` · ${t('original')}: ${esc(c.remark)}` : ''}</div>
       </div>
       <div class="actions"><button class="btn small ghost" data-cedit="${c.id}">${t('edit')}</button><button class="btn small ghost" data-copy="${esc(c.out)}">${t('copy')}</button></div>
@@ -342,22 +464,26 @@ $('#cfgRefresh').onclick = async () => {
   try { const r = await api('source/refresh', { body: { id: cfgSrc } }); if (!r.ok) toast(t('error') + ': ' + r.error, 5000); } catch (er) { fail(er); }
   b.disabled = false; await loadConfigs(); load();
 };
-function cfgForm(c) {
+async function cfgForm(c) {
   if (!c) return;
+  await ensureCountries();
+  const ctry = `<label><span>${t('cfgCountry')}</span>${countryPicker('country', c.countryOv)}</label>
+      <p class="muted small">${t('detected')}: ${c.detected ? esc(ctryLabel(c.detected)) : t('noneDetected')}${c.country && c.country !== c.detected ? ' · ' + t('result') + ': ' + esc(ctryLabel(c.country)) : ''}</p>`;
+  const btns = `<p class="err" id="cfErr"></p><div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="cfX">${t('cancel')}</button></div>`;
   const m = modal(`<h3>${t('cfgEdit')}</h3>
     <p class="muted small">${t('original')}: <span class="pill">${esc(c.proto)}</span> ${esc(c.remark)} · ${ltr(c.host + ':' + c.port)}${c.sni ? ' · SNI ' + ltr(c.sni) : ''}${c.hostHdr ? ' · Host ' + ltr(c.hostHdr) : ''}</p>
     ${c.editable ? `<form id="cf">
-      <label><span>${t('remark')}</span><input name="remark" placeholder="${esc(t('remarkPh'))}" value="${esc(c.remarkOv || '')}"></label>
+      <div class="form"><label><span>${t('remark')}</span><input name="remark" placeholder="${esc(t('remarkPh'))}" value="${esc(c.remarkOv || '')}"></label>${ctry}</div>
       <div class="form">${ovFields(c.override, '')}</div>
       <p class="muted small">${t('ovHint')}</p>
-      <p class="err" id="cfErr"></p>
-      <div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="cfX">${t('cancel')}</button></div>
-    </form>` : `<p class="sm-err">${t('cantEdit')}</p><form id="cf"><label><span>${t('remark')}</span><input name="remark" placeholder="${esc(t('remarkPh'))}" value="${esc(c.remarkOv || '')}"></label><p class="err" id="cfErr"></p><div class="actions"><button class="btn primary" type="submit">${t('save')}</button><button class="btn ghost" type="button" id="cfX">${t('cancel')}</button></div></form>`}
-    <h4 class="sm-h4">${t('result')}</h4><textarea class="ports" rows="4" readonly>${esc(c.out)}</textarea>`, true);
+      ${btns}
+    </form>` : `<p class="sm-err">${t('cantEdit')}</p><form id="cf"><div class="form"><label><span>${t('remark')}</span><input name="remark" placeholder="${esc(t('remarkPh'))}" value="${esc(c.remarkOv || '')}"></label>${ctry}</div>${btns}</form>`}
+    <h4 class="sm-h4">${t('result')}</h4><p class="sm-name"><b>${esc(c.outRemark)}</b></p><textarea class="ports" rows="4" readonly>${esc(c.out)}</textarea>`, true);
+  wireCountryPickers(m);
   m.querySelector('#cfX').onclick = closeModal;
   m.querySelector('#cf').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
-    try { await api('configs/override', { body: { source: cfgSrc, id: c.id, remark: f.get('remark') || '', override: c.editable ? readOv(f) : {} } }); closeModal(); toast(t('saved')); loadConfigs(); }
+    try { await api('configs/override', { body: { source: cfgSrc, id: c.id, remark: f.get('remark') || '', country: f.get('country') || '', override: c.editable ? readOv(f) : {} } }); closeModal(); toast(t('saved')); loadConfigs(); }
     catch (er) { m.querySelector('#cfErr').textContent = er.message; }
   };
 }
@@ -457,12 +583,38 @@ function renderSettings() {
     f.subHost.value = S.settings.subHost || ''; f.separator.value = S.settings.separator || ' | '; setFilled = true;
   }
   $('#setSubBase').innerHTML = `${t('subBase')}: ${ltr(S.subBase)}`;
+  renderNaming();
 }
 $('#setForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements;
   try { await api('settings', { body: { title: f.title.value, updateHours: +f.updateHours.value || 1, subHost: f.subHost.value, separator: f.separator.value } }); toast(t('saved')); setFilled = false; load(); }
   catch (er) { fail(er); }
 };
+// naming card
+const nmForm = $('#nameForm');
+nmForm.querySelector('.sm-sepsel').innerHTML = SEPS.map(x => `<option value="${esc(x)}">${esc(x.trim())}</option>`).join('');
+mountNamingUI(nmForm);
+let nmFilled = false;
+const readNaming = () => { const f = nmForm.elements; return { template: f.template.value, sep: f.sep.value, prefix: f.prefix.value, suffix: f.suffix.value, counter: f.counter.value }; };
+const nmPreview = debounce(async () => {
+  try { const r = await api('naming/preview', { body: { naming: readNaming(), limit: 40 } }); renderPreview($('#nmPreview'), r); } catch (er) { $('#nmPreview').textContent = er.message; }
+  nmForm.querySelectorAll('[data-pre]').forEach(b => b.classList.toggle('on', b.dataset.pre === nmForm.elements.template.value));
+}, 300);
+function renderNaming() {
+  if (nmForm._lang !== lang) { mountNamingUI(nmForm); nmForm._lang = lang; }
+  if (nmFilled && nmForm.contains(document.activeElement)) return;
+  if (!nmFilled) {
+    const n = S.settings.naming || {}, f = nmForm.elements;
+    f.template.value = n.template || ''; f.sep.value = SEPS.includes(n.sep) ? n.sep : ' | '; f.prefix.value = n.prefix || ''; f.suffix.value = n.suffix || ''; f.counter.value = n.counter === 'name' ? 'name' : 'country';
+    nmFilled = true; nmPreview();
+  }
+}
+nmForm.addEventListener('input', nmPreview); nmForm.addEventListener('change', nmPreview);
+nmForm.onsubmit = async e => {
+  e.preventDefault();
+  try { await api('naming', { body: readNaming() }); toast(t('saved')); nmFilled = false; load(); } catch (er) { fail(er); }
+};
+$('#nmClear').onclick = () => { nmForm.elements.template.value = ''; nmPreview(); };
 $('#restoreFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   if (!confirm(t('restoreQ'))) return;

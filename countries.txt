@@ -1,0 +1,250 @@
+AD|Andorra|آندورا
+AE|United Arab Emirates|امارات|Emirates;Dubai;Abu Dhabi|امارات متحده عربی;دبی;ابوظبی
+AF|Afghanistan|افغانستان
+AG|Antigua and Barbuda|آنتیگوا و باربودا
+AI|Anguilla|آنگویلا
+AL|Albania|آلبانی
+AM|Armenia|ارمنستان|Yerevan|ایروان
+AO|Angola|آنگولا
+AQ|Antarctica|جنوبگان
+AR|Argentina|آرژانتین
+AS|American Samoa|ساموآی آمریکا
+AT|Austria|اتریش|Vienna|وین
+AU|Australia|استرالیا|Sydney|سیدنی
+AW|Aruba|آروبا
+AX|Åland Islands|جزایر آلند|Aland Islands
+AZ|Azerbaijan|آذربایجان|Baku|جمهوری آذربایجان;باکو
+BA|Bosnia and Herzegovina|بوسنی و هرزگوین|Bosnia|بوسنی
+BB|Barbados|باربادوس
+BD|Bangladesh|بنگلادش
+BE|Belgium|بلژیک|Brussels|بروکسل
+BF|Burkina Faso|بورکینافاسو
+BG|Bulgaria|بلغارستان|Sofia|صوفیه
+BH|Bahrain|بحرین
+BI|Burundi|بوروندی
+BJ|Benin|بنین
+BL|Saint Barthélemy|سن بارتلمی|Saint Barthelemy
+BM|Bermuda|برمودا
+BN|Brunei|برونئی
+BO|Bolivia|بولیوی
+BQ|Caribbean Netherlands|هلند کارائیب
+BR|Brazil|برزیل|Brasil;Sao Paulo|سائوپائولو
+BS|Bahamas|باهاما
+BT|Bhutan|بوتان
+BV|Bouvet Island|جزیره بووه
+BW|Botswana|بوتسوانا
+BY|Belarus|بلاروس
+BZ|Belize|بلیز
+CA|Canada|کانادا|Toronto;Montreal;Vancouver|تورنتو;مونترال;ونکوور
+CC|Cocos Islands|جزایر کوکوس|Cocos (Keeling) Islands
+CD|DR Congo|جمهوری دموکراتیک کنگو|Democratic Republic of the Congo|کنگو کینشاسا
+CF|Central African Republic|جمهوری آفریقای مرکزی
+CG|Congo|جمهوری کنگو|Republic of the Congo
+CH|Switzerland|سوئیس|Zurich;Geneva|زوریخ;ژنو
+CI|Côte d'Ivoire|ساحل عاج|Ivory Coast;Cote d'Ivoire
+CK|Cook Islands|جزایر کوک
+CL|Chile|شیلی
+CM|Cameroon|کامرون
+CN|China|چین|Beijing;Shanghai|پکن;شانگهای
+CO|Colombia|کلمبیا
+CR|Costa Rica|کاستاریکا
+CU|Cuba|کوبا
+CV|Cape Verde|کیپ ورد|Cabo Verde
+CW|Curaçao|کوراسائو|Curacao
+CX|Christmas Island|جزیره کریسمس
+CY|Cyprus|قبرس
+CZ|Czechia|جمهوری چک|Czech Republic;Czech;Prague|پراگ
+DE|Germany|آلمان|Deutschland;Frankfurt;Berlin;Nuremberg;Falkenstein;Munich|فرانکفورت;برلین;نورنبرگ;مونیخ
+DJ|Djibouti|جیبوتی
+DK|Denmark|دانمارک|Copenhagen|کپنهاگ
+DM|Dominica|دومینیکا
+DO|Dominican Republic|جمهوری دومینیکن
+DZ|Algeria|الجزایر
+EC|Ecuador|اکوادور
+EE|Estonia|استونی|Tallinn|تالین
+EG|Egypt|مصر|Cairo|قاهره
+EH|Western Sahara|صحرای غربی
+ER|Eritrea|اریتره
+ES|Spain|اسپانیا|Madrid;Barcelona|مادرید;بارسلونا
+ET|Ethiopia|اتیوپی
+FI|Finland|فنلاند|Helsinki|هلسینکی
+FJ|Fiji|فیجی
+FK|Falkland Islands|جزایر فالکلند
+FM|Micronesia|میکرونزی
+FO|Faroe Islands|جزایر فارو
+FR|France|فرانسه|Paris;Marseille;Gravelines;Roubaix|پاریس;مارسی
+GA|Gabon|گابن
+GB|United Kingdom|انگلیس|Great Britain;Britain;England;Scotland;London;Manchester|انگلستان;بریتانیا;پادشاهی متحد;لندن;منچستر
+GD|Grenada|گرنادا
+GE|Georgia|گرجستان|Tbilisi|تفلیس
+GF|French Guiana|گویان فرانسه
+GG|Guernsey|گرنزی
+GH|Ghana|غنا
+GI|Gibraltar|جبل‌الطارق
+GL|Greenland|گرینلند
+GM|Gambia|گامبیا
+GN|Guinea|گینه
+GP|Guadeloupe|گوادلوپ
+GQ|Equatorial Guinea|گینه استوایی
+GR|Greece|یونان|Athens|آتن
+GS|South Georgia and the South Sandwich Islands|جورجیای جنوبی و جزایر ساندویچ جنوبی
+GT|Guatemala|گواتمالا
+GU|Guam|گوام
+GW|Guinea-Bissau|گینه بیسائو
+GY|Guyana|گویان
+HK|Hong Kong|هنگ کنگ|Hongkong|هنگکنگ
+HM|Heard Island and McDonald Islands|جزیره هرد و جزایر مک‌دونالد
+HN|Honduras|هندوراس
+HR|Croatia|کرواسی
+HT|Haiti|هائیتی
+HU|Hungary|مجارستان|Budapest|بوداپست
+ID|Indonesia|اندونزی|Jakarta|جاکارتا
+IE|Ireland|ایرلند|Dublin|دوبلین
+IL|Israel|اسرائیل
+IM|Isle of Man|جزیره من
+IN|India|هند|Mumbai;Bangalore|هندوستان;بمبئی
+IO|British Indian Ocean Territory|قلمرو بریتانیا در اقیانوس هند
+IQ|Iraq|عراق|Baghdad|بغداد
+IR|Iran|ایران|Tehran|تهران
+IS|Iceland|ایسلند
+IT|Italy|ایتالیا|Milan;Rome|میلان;رم
+JE|Jersey|جرزی
+JM|Jamaica|جامائیکا
+JO|Jordan|اردن
+JP|Japan|ژاپن|Tokyo;Osaka|توکیو;اوساکا
+KE|Kenya|کنیا
+KG|Kyrgyzstan|قرقیزستان
+KH|Cambodia|کامبوج
+KI|Kiribati|کیریباتی
+KM|Comoros|کومور
+KN|Saint Kitts and Nevis|سنت کیتس و نویس
+KP|North Korea|کره شمالی
+KR|South Korea|کره جنوبی|Korea;Seoul|کره;سئول
+KW|Kuwait|کویت
+KY|Cayman Islands|جزایر کیمن
+KZ|Kazakhstan|قزاقستان|Almaty|آلماتی
+LA|Laos|لائوس
+LB|Lebanon|لبنان
+LC|Saint Lucia|سنت لوسیا
+LI|Liechtenstein|لیختن‌اشتاین
+LK|Sri Lanka|سری‌لانکا
+LR|Liberia|لیبریا
+LS|Lesotho|لسوتو
+LT|Lithuania|لیتوانی|Vilnius|ویلنیوس
+LU|Luxembourg|لوکزامبورگ
+LV|Latvia|لتونی|Riga|ریگا
+LY|Libya|لیبی
+MA|Morocco|مراکش
+MC|Monaco|موناکو
+MD|Moldova|مولداوی
+ME|Montenegro|مونته‌نگرو
+MF|Saint Martin|سن مارتن
+MG|Madagascar|ماداگاسکار
+MH|Marshall Islands|جزایر مارشال
+MK|North Macedonia|مقدونیه شمالی|Macedonia|مقدونیه
+ML|Mali|!مالی
+MM|Myanmar|میانمار|Burma|برمه
+MN|Mongolia|مغولستان
+MO|Macao|ماکائو|Macau
+MP|Northern Mariana Islands|جزایر ماریانای شمالی
+MQ|Martinique|مارتینیک
+MR|Mauritania|موریتانی
+MS|Montserrat|مونتسرات
+MT|Malta|مالت
+MU|Mauritius|موریس
+MV|Maldives|مالدیو
+MW|Malawi|مالاوی
+MX|Mexico|مکزیک
+MY|Malaysia|مالزی|Kuala Lumpur|کوالالامپور
+MZ|Mozambique|موزامبیک
+NA|Namibia|نامیبیا
+NC|New Caledonia|کالدونیای جدید
+NE|Niger|نیجر
+NF|Norfolk Island|جزیره نورفولک
+NG|Nigeria|نیجریه
+NI|Nicaragua|نیکاراگوئه
+NL|Netherlands|هلند|Holland;The Netherlands;Amsterdam;Rotterdam|آمستردام;روتردام
+NO|Norway|نروژ|Oslo|اسلو
+NP|Nepal|نپال
+NR|Nauru|نائورو
+NU|Niue|نیوئه
+NZ|New Zealand|نیوزیلند
+OM|Oman|عمان
+PA|Panama|پاناما
+PE|Peru|!پرو
+PF|French Polynesia|پلی‌نزی فرانسه
+PG|Papua New Guinea|پاپوآ گینه نو
+PH|Philippines|فیلیپین|Manila|مانیل
+PK|Pakistan|پاکستان
+PL|Poland|لهستان|Warsaw|ورشو
+PM|Saint Pierre and Miquelon|سن پیر و میکلن
+PN|Pitcairn Islands|جزایر پیت‌کرن
+PR|Puerto Rico|پورتوریکو
+PS|Palestine|فلسطین
+PT|Portugal|پرتغال|Lisbon|لیسبون
+PW|Palau|پالائو
+PY|Paraguay|پاراگوئه
+QA|Qatar|قطر|Doha|دوحه
+RE|Réunion|رئونیون|Reunion
+RO|Romania|رومانی|Bucharest|بخارست
+RS|Serbia|صربستان|Belgrade|بلگراد
+RU|Russia|روسیه|Russian Federation;Moscow;Saint Petersburg|مسکو;سن پترزبورگ
+RW|Rwanda|رواندا
+SA|Saudi Arabia|عربستان سعودی|Riyadh|عربستان;ریاض
+SB|Solomon Islands|جزایر سلیمان
+SC|Seychelles|سیشل
+SD|Sudan|سودان
+SE|Sweden|سوئد|Stockholm|استکهلم
+SG|Singapore|سنگاپور
+SH|Saint Helena|سنت هلن
+SI|Slovenia|اسلوونی
+SJ|Svalbard and Jan Mayen|سوالبارد و یان ماین
+SK|Slovakia|اسلواکی
+SL|Sierra Leone|سیرالئون
+SM|San Marino|سان مارینو
+SN|Senegal|سنگال
+SO|Somalia|سومالی
+SR|Suriname|سورینام
+SS|South Sudan|سودان جنوبی
+ST|São Tomé and Príncipe|سائوتومه و پرینسیپ|Sao Tome and Principe
+SV|El Salvador|السالوادور
+SX|Sint Maarten|سینت مارتن
+SY|Syria|سوریه
+SZ|Eswatini|اسواتینی|Swaziland|سوازیلند
+TC|Turks and Caicos Islands|جزایر تورکس و کایکوس
+TD|Chad|چاد
+TF|French Southern Territories|سرزمین‌های جنوبی فرانسه
+TG|Togo|توگو
+TH|Thailand|تایلند|Bangkok|بانکوک
+TJ|Tajikistan|تاجیکستان
+TK|Tokelau|توکلائو
+TL|Timor-Leste|تیمور شرقی|East Timor
+TM|Turkmenistan|ترکمنستان
+TN|Tunisia|تونس
+TO|Tonga|تونگا
+TR|Turkey|ترکیه|Türkiye;Turkiye;Istanbul;Ankara|استانبول;آنکارا;ترکیهٔ
+TT|Trinidad and Tobago|ترینیداد و توباگو
+TV|Tuvalu|تووالو
+TW|Taiwan|تایوان|Taipei|تایپه
+TZ|Tanzania|تانزانیا
+UA|Ukraine|اوکراین|Kyiv;Kiev|کی‌یف;کیف
+UG|Uganda|اوگاندا
+UM|U.S. Outlying Islands|جزایر کوچک حاشیه‌ای ایالات متحده
+US|United States|آمریکا|United States of America;America;New York;New Jersey;Los Angeles;Chicago;Dallas;Miami;Seattle;Silicon Valley;San Jose;Ashburn|امریکا;ایالات متحده;ایالات متحده آمریکا;نیویورک;لس آنجلس;شیکاگو;دالاس;میامی
+UY|Uruguay|اروگوئه
+UZ|Uzbekistan|ازبکستان|Tashkent|تاشکند
+VA|Vatican City|واتیکان|Vatican
+VC|Saint Vincent and the Grenadines|سنت وینسنت و گرنادین‌ها
+VE|Venezuela|ونزوئلا
+VG|British Virgin Islands|جزایر ویرجین بریتانیا
+VI|U.S. Virgin Islands|جزایر ویرجین آمریکا
+VN|Vietnam|ویتنام|Viet Nam;Hanoi|هانوی
+VU|Vanuatu|وانواتو
+WF|Wallis and Futuna|والیس و فوتونا
+WS|Samoa|ساموآ
+XK|Kosovo|کوزوو
+YE|Yemen|یمن
+YT|Mayotte|مایوت
+ZA|South Africa|آفریقای جنوبی|Johannesburg|ژوهانسبورگ
+ZM|Zambia|زامبیا
+ZW|Zimbabwe|زیمبابوه

@@ -339,12 +339,13 @@ func TestFinalLinkPrefixAndOverrides(t *testing.T) {
 	c := ParseConfigs([]string{"vless://id@de.example.com:443?type=ws&security=tls&path=%2F#Germany%201"})[0]
 	s := &Source{Name: "XRay One", Flag: "de", Prefix: true, Override: Override{Address: "ir1.example.ir"}}
 	set := &ConfigSet{Include: true, Override: Override{Port: 2053}}
-	l := finalLink(s, set, c, " | ")
+	st := &State{Settings: Settings{Separator: " | "}}
+	l := finalLink(st, s, set, c, nil)
 	if l.Host() != "ir1.example.ir" || l.Port() != "2053" || l.SNI() != "de.example.com" || l.Remark() != "🇩🇪 XRay One | Germany 1" {
 		t.Fatalf("final: %s (remark %q)", l.String(), l.Remark())
 	}
 	set.Override.Address, set.Remark = "ir2.example.ir", "Fast"
-	l = finalLink(s, set, c, " | ")
+	l = finalLink(st, s, set, c, nil)
 	if l.Host() != "ir2.example.ir" || l.Remark() != "🇩🇪 XRay One | Fast" {
 		t.Fatalf("config override must win: %s", l.String())
 	}

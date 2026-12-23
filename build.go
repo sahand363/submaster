@@ -18,29 +18,21 @@ type OutConfig struct {
 	Link     *Link
 }
 
-// finalLink applies a source's and a config's choices to one upstream config.
-func finalLink(s *Source, set *ConfigSet, c *Config, sep string) *Link {
+// finalLink applies a source's and a config's choices to one upstream
+// config. nums: the {n} of every config (computeNumbers), may be nil.
+func finalLink(st *State, s *Source, set *ConfigSet, c *Config, nums Numbers) *Link {
 	l := c.Link.Clone()
 	l.Apply(s.Override.Merge(set.Override))
-	remark := l.Remark()
-	if set.Remark != "" {
-		remark = set.Remark
-	}
-	if s.Prefix {
-		p := strings.TrimSpace(s.PrefixText)
-		if p == "" {
-			p = strings.TrimSpace(flagEmoji(s.Flag) + " " + s.Name)
-		}
-		if remark == "" {
-			remark = p
-		} else {
-			remark = p + sep + remark
-		}
-	}
-	if remark != c.Link.Remark() || set.Remark != "" || s.Prefix {
+	remark, legacy := ConfigName(st, s, set, c, nums)
+	if remark != c.Link.Remark() || (legacy && (set.Remark != "" || s.Prefix)) {
 		l.SetRemark(remark)
 	}
 	return l
+}
+
+// numbers: {n} for the current state, computed once per request.
+func (a *App) numbers(st *State) Numbers {
+	return computeNumbers(st, func(id string) []*Config { return a.rtSnap(id).Configs })
 }
 
 // flagEmoji turns a 2-letter country code into its flag; anything else
@@ -77,7 +69,10 @@ func userGets(u *User, srcID, cfgID string) bool {
 
 // BuildUser returns the configs a user gets, in source order, and the
 // sources they came from.
-func (a *App) BuildUser(st *State, u *User) ([]OutConfig, []string) {
+func (a *App) BuildUser(st *State, u *User, nums Numbers) ([]OutConfig, []string) {
+	if nums == nil {
+		nums = a.numbers(st)
+	}
 	out := []OutConfig{}
 	used := []string{}
 	for _, s := range st.Sources {
@@ -88,10 +83,10 @@ func (a *App) BuildUser(st *State, u *User) ([]OutConfig, []string) {
 		n := 0
 		for _, c := range r.Configs {
 			set := s.Configs[c.ID]
-			if set == nil || !set.Include || !userGets(u, s.ID, c.ID) {
+			if set == nil || !set.Include || !userGets(u, s.ID, c.ID) || (s.HideInfo && isInfoLink(c.Link)) {
 				continue
 			}
-			out = append(out, OutConfig{s.ID, c.ID, finalLink(s, set, c, st.Settings.Separator)})
+			out = append(out, OutConfig{s.ID, c.ID, finalLink(st, s, set, c, nums)})
 			n++
 		}
 		if n > 0 {
@@ -147,7 +142,7 @@ func (a *App) handleSub(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.touchUser(u.ID)
-	cfgs, used := a.BuildUser(st, u)
+	cfgs, used := a.BuildUser(st, u, nil)
 	lines := make([]string, 0, len(cfgs))
 	for _, c := range cfgs {
 		lines = append(lines, c.Link.String())

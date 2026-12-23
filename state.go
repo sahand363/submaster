@@ -65,27 +65,34 @@ func normBase(p string) string {
 type ConfigSet struct {
 	Include  bool     `json:"include"`
 	Override Override `json:"override,omitempty"`
-	Remark   string   `json:"remark,omitempty"` // replaces the upstream remark
-	Alt      string   `json:"alt,omitempty"`    // AltKey hash, to follow a moved port/path
-	Seen     int64    `json:"seen,omitempty"`   // last time it was in the source
+	Remark   string   `json:"remark,omitempty"`  // replaces the upstream remark
+	Alt      string   `json:"alt,omitempty"`     // AltKey hash, to follow a moved port/path
+	Seen     int64    `json:"seen,omitempty"`    // last time it was in the source
+	Country  string   `json:"country,omitempty"` // country code set by hand (wins over detection)
 }
 
 type Source struct {
-	ID         string                `json:"id"`
-	Name       string                `json:"name"`
-	Flag       string                `json:"flag,omitempty"` // emoji or 2-letter country code
-	URL        string                `json:"url"`
-	Enabled    bool                  `json:"enabled"`
-	UserAgent  string                `json:"userAgent,omitempty"`
-	Interval   int                   `json:"interval"` // minutes
-	Proxy      string                `json:"proxy,omitempty"`
-	Insecure   bool                  `json:"insecure,omitempty"` // accept any TLS certificate from the source
-	IncludeNew bool                  `json:"includeNew"`
-	Prefix     bool                  `json:"prefix"`               // put "flag name" before every remark
-	PrefixText string                `json:"prefixText,omitempty"` // own prefix instead of "flag name"
-	Override   Override              `json:"override,omitempty"`
-	Configs    map[string]*ConfigSet `json:"configs"`
-	Created    int64                 `json:"created"`
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Flag       string   `json:"flag,omitempty"` // emoji or 2-letter country code
+	URL        string   `json:"url"`
+	Enabled    bool     `json:"enabled"`
+	UserAgent  string   `json:"userAgent,omitempty"`
+	Interval   int      `json:"interval"` // minutes
+	Proxy      string   `json:"proxy,omitempty"`
+	Insecure   bool     `json:"insecure,omitempty"` // accept any TLS certificate from the source
+	IncludeNew bool     `json:"includeNew"`
+	Prefix     bool     `json:"prefix"`               // put "flag name" before every remark
+	PrefixText string   `json:"prefixText,omitempty"` // own prefix instead of "flag name"
+	Override   Override `json:"override,omitempty"`
+	// naming (v0.2.0)
+	NameMode        string                `json:"nameMode,omitempty"`        // "" = global template, "own", "original"
+	Naming          *Naming               `json:"naming,omitempty"`          // own template (nameMode "own")
+	Country         string                `json:"country,omitempty"`         // country code of this source's configs
+	CountryFallback bool                  `json:"countryFallback,omitempty"` // use Country only when a remark names none
+	HideInfo        bool                  `json:"hideInfo,omitempty"`        // leave info-only links out of users' subscriptions
+	Configs         map[string]*ConfigSet `json:"configs"`
+	Created         int64                 `json:"created"`
 }
 
 // UserPick: what a user gets from one source ("*" = every included config).
@@ -107,7 +114,8 @@ type Settings struct {
 	Title       string `json:"title"`       // profile-title (default; users may have their own)
 	UpdateHours int    `json:"updateHours"` // profile-update-interval
 	SubHost     string `json:"subHost,omitempty"`
-	Separator   string `json:"separator,omitempty"` // between prefix and remark
+	Separator   string `json:"separator,omitempty"` // between prefix and remark (no template)
+	Naming      Naming `json:"naming"`              // empty template = v0.1.0 names
 }
 
 type State struct {
@@ -156,6 +164,9 @@ func (s *State) normalize() {
 		}
 		if x.Interval <= 0 {
 			x.Interval = 10
+		}
+		if x.NameMode != nameModeOwn && x.NameMode != nameModeOriginal {
+			x.NameMode = nameModeDefault
 		}
 	}
 	for _, u := range s.Users {

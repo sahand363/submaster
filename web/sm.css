@@ -55,3 +55,20 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   .modal-card{max-height:92vh}
   .top-actions .btn.small{padding:.3rem .5rem}
 }
+/* naming (v0.2.0) */
+.sm-presets{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0 .7rem}
+.sm-presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:.3rem .7rem;font:inherit;font-size:.8rem;cursor:pointer;direction:ltr;unicode-bidi:isolate}
+.sm-presets button:hover,.sm-presets button.on{border-color:var(--accent);color:var(--accent)}
+.sm-chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0 .6rem}
+.sm-chips button{border:0;background:var(--soft);color:var(--accent);border-radius:8px;padding:.18rem .5rem;font:inherit;font-size:.76rem;cursor:pointer;direction:ltr;unicode-bidi:isolate}
+.sm-chips button small{color:var(--muted);margin-inline-start:.3rem;direction:ltr}
+.sm-preview{border:1px solid var(--line);border-radius:12px;padding:.25rem .75rem;max-height:300px;overflow:auto;background:var(--bg)}
+.sm-prow{display:flex;gap:.6rem;align-items:baseline;padding:.35rem 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sm-prow:last-child{border-bottom:0}
+.sm-prow b{unicode-bidi:plaintext;overflow-wrap:anywhere;flex:1 1 180px}
+.sm-prow .muted{unicode-bidi:plaintext;overflow-wrap:anywhere;flex:1 1 140px;font-size:.78rem}
+.cp{position:relative}
+.cp-list{position:absolute;z-index:30;inset-inline:0;top:100%;margin-top:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);max-height:260px;overflow:auto}
+.cp-list button{display:block;width:100%;text-align:start;border:0;background:transparent;color:var(--ink);padding:.45rem .7rem;font:inherit;font-size:.86rem;cursor:pointer}
+.cp-list button:hover,.cp-list button:focus{background:var(--soft)}
+.cp-list button small{color:var(--muted)}

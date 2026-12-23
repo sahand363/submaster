@@ -7,9 +7,9 @@
 <meta name="robots" content="noindex,nofollow">
 <title>SubMaster</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<script src="theme.js?v=0.1.0"></script>
-<link rel="stylesheet" href="style.css?v=0.1.0">
-<link rel="stylesheet" href="sm.css?v=0.1.0">
+<script src="theme.js?v=0.2.0"></script>
+<link rel="stylesheet" href="style.css?v=0.2.0">
+<link rel="stylesheet" href="sm.css?v=0.2.0">
 </head>
 <body>
 <div id="login" class="login hidden">
@@ -95,6 +95,22 @@
         <p class="muted small" id="setSubBase"></p>
         <div class="actions"><button class="btn primary" data-t="save"></button></div>
       </form>
+      <form id="nameForm" class="card">
+        <h3 data-t="namingT"></h3>
+        <p class="muted small" data-t="namingHint"></p>
+        <div class="sm-presets" id="nmPresets"></div>
+        <label><span data-t="nmTemplate"></span><input name="template" id="nmTpl" dir="auto" autocomplete="off" spellcheck="false"></label>
+        <div class="sm-chips" data-chips="nmTpl"></div>
+        <div class="form">
+          <label><span data-t="nmSep"></span><select name="sep" class="sm-sepsel"></select></label>
+          <label><span data-t="nmCounter"></span><select name="counter"><option value="country" data-t="nmCntCountry"></option><option value="name" data-t="nmCntName"></option></select></label>
+          <label><span data-t="nmPrefix"></span><input name="prefix" dir="auto" autocomplete="off"></label>
+          <label><span data-t="nmSuffix"></span><input name="suffix" dir="auto" autocomplete="off"></label>
+        </div>
+        <h4 class="sm-h4" data-t="preview"></h4>
+        <div id="nmPreview" class="sm-preview"></div>
+        <div class="actions"><button class="btn primary" data-t="save"></button><button class="btn ghost" type="button" id="nmClear" data-t="nmClear"></button></div>
+      </form>
       <div class="card">
         <h3 data-t="backup"></h3>
         <p class="muted" data-t="backupHint"></p>
@@ -114,7 +130,7 @@
 
 <div id="modal" class="modal hidden"><div id="modalCard" class="card modal-card"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="langpick.js?v=0.1.0"></script>
-<script src="app.js?v=0.1.0"></script>
+<script src="langpick.js?v=0.2.0"></script>
+<script src="app.js?v=0.2.0"></script>
 </body>
 </html>

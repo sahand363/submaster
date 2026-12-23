@@ -247,6 +247,9 @@ func (a *App) Routes() http.Handler {
 	mux.HandleFunc(b+"api/backup", a.api(a.apiBackup))
 	mux.HandleFunc(b+"api/restore", a.api(a.apiRestore))
 	mux.HandleFunc(b+"api/qr", a.api(a.apiQR))
+	mux.HandleFunc(b+"api/countries", a.api(a.apiCountries))
+	mux.HandleFunc(b+"api/naming", a.api(a.apiNaming))
+	mux.HandleFunc(b+"api/naming/preview", a.api(a.apiNamingPreview))
 	mux.HandleFunc(b, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == b || r.URL.Path == b+"index.html" {
 			w.Header().Set("Cache-Control", "no-store")
@@ -330,8 +333,9 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 	}
 	users := []userOut{}
 	base := a.subBase(st)
+	nums := a.numbers(st)
 	for _, u := range st.Users {
-		cfgs, _ := a.BuildUser(st, u)
+		cfgs, _ := a.BuildUser(st, u, nums)
 		users = append(users, userOut{u, base + u.Token, len(cfgs)})
 	}
 	jsonOK(w, map[string]any{
@@ -359,6 +363,10 @@ type cfgOut struct {
 	OutPort   string   `json:"outPort"`
 	OutRemark string   `json:"outRemark"`
 	Out       string   `json:"out"`
+	Country   string   `json:"country"`   // country the name uses ("" = none)
+	CountryOv string   `json:"countryOv"` // set by hand for this config
+	Detected  string   `json:"detected"`  // found in the upstream remark
+	Info      bool     `json:"info"`      // info-only link (traffic / expiry text)
 }
 
 func (a *App) apiConfigs(w http.ResponseWriter, r *http.Request) {
@@ -369,15 +377,17 @@ func (a *App) apiConfigs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := []cfgOut{}
+	nums := a.numbers(st)
 	for _, c := range a.rtSnap(s.ID).Configs {
 		set := s.Configs[c.ID]
 		if set == nil {
 			set = &ConfigSet{}
 		}
-		fl := finalLink(s, set, c, st.Settings.Separator)
+		fl := finalLink(st, s, set, c, nums)
 		l := c.Link
 		out = append(out, cfgOut{c.ID, l.Protocol(), l.Remark(), l.Host(), l.Port(), l.Network(), l.Security(), l.SNI(), l.HostHeader(),
-			l.CanEdit(), set.Include, set.Override, set.Remark, fl.Host(), fl.Port(), fl.Remark(), fl.String()})
+			l.CanEdit(), set.Include, set.Override, set.Remark, fl.Host(), fl.Port(), fl.Remark(), fl.String(),
+			configCountry(s, set, l.Remark()), set.Country, DetectCountry(l.Remark()), isInfoLink(l)})
 	}
 	jsonOK(w, map[string]any{"source": s, "status": a.status(s), "configs": out})
 }
@@ -424,6 +434,10 @@ func (a *App) apiSourceSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Override = ov
+	if err := cleanSourceNaming(&in); err != nil {
+		jsonErr(w, 400, err.Error())
+		return
+	}
 	id := in.ID
 	created := false
 	err = a.store.Update(func(st *State) error {
@@ -441,6 +455,7 @@ func (a *App) apiSourceSave(w http.ResponseWriter, r *http.Request) {
 		s.Name, s.Flag, s.URL, s.Enabled, s.UserAgent = in.Name, strings.TrimSpace(in.Flag), in.URL, in.Enabled, strings.TrimSpace(in.UserAgent)
 		s.Interval, s.Proxy, s.Insecure, s.IncludeNew = in.Interval, strings.TrimSpace(in.Proxy), in.Insecure, in.IncludeNew
 		s.Prefix, s.PrefixText, s.Override = in.Prefix, in.PrefixText, in.Override
+		s.NameMode, s.Naming, s.Country, s.CountryFallback, s.HideInfo = in.NameMode, in.Naming, in.Country, in.CountryFallback, in.HideInfo
 		created = urlChanged
 		return nil
 	})
@@ -564,6 +579,7 @@ func (a *App) apiConfigOverride(w http.ResponseWriter, r *http.Request) {
 		ID       string   `json:"id"`
 		Override Override `json:"override"`
 		Remark   string   `json:"remark"`
+		Country  string   `json:"country"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		jsonErr(w, 400, err.Error())
@@ -572,6 +588,11 @@ func (a *App) apiConfigOverride(w http.ResponseWriter, r *http.Request) {
 	ov, err := cleanOverride(in.Override)
 	if err != nil {
 		jsonErr(w, 400, err.Error())
+		return
+	}
+	cc := normCountry(in.Country)
+	if cc == "" && strings.TrimSpace(in.Country) != "" {
+		jsonErr(w, 400, "unknown country code")
 		return
 	}
 	err = a.store.Update(func(st *State) error {
@@ -584,7 +605,7 @@ func (a *App) apiConfigOverride(w http.ResponseWriter, r *http.Request) {
 			set = &ConfigSet{Include: s.IncludeNew, Seen: nowUnix()}
 			s.Configs[in.ID] = set
 		}
-		set.Override, set.Remark = ov, strings.TrimSpace(in.Remark)
+		set.Override, set.Remark, set.Country = ov, strings.TrimSpace(in.Remark), cc
 		return nil
 	})
 	if err != nil {
@@ -675,7 +696,7 @@ func (a *App) apiUserPreview(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 404, "no such user")
 		return
 	}
-	cfgs, used := a.BuildUser(st, u)
+	cfgs, used := a.BuildUser(st, u, nil)
 	links := []map[string]string{}
 	for _, c := range cfgs {
 		links = append(links, map[string]string{"source": c.SourceID, "id": c.ConfigID, "remark": c.Link.Remark(), "link": c.Link.String()})
@@ -782,3 +803,125 @@ func (a *App) apiQR(w http.ResponseWriter, r *http.Request) {
 }
 
 func removeFile(p string) error { return os.Remove(p) }
+
+// ---------- naming ----------
+
+// cleanSourceNaming checks a source's naming fields as they arrive.
+func cleanSourceNaming(s *Source) error {
+	if s.NameMode != nameModeOwn && s.NameMode != nameModeOriginal {
+		s.NameMode = nameModeDefault
+	}
+	if s.Naming != nil {
+		n := cleanNaming(*s.Naming)
+		if n.Template == "" && n.Prefix == "" && n.Suffix == "" && n.Sep == "" {
+			s.Naming = nil
+		} else {
+			s.Naming = &n
+		}
+	}
+	in := strings.TrimSpace(s.Country)
+	s.Country = normCountry(in)
+	if s.Country == "" && in != "" {
+		return errors.New("unknown country code")
+	}
+	return nil
+}
+
+func (a *App) apiCountries(w http.ResponseWriter, r *http.Request) {
+	jsonOK(w, map[string]any{"countries": countryList})
+}
+
+func (a *App) apiNaming(w http.ResponseWriter, r *http.Request) {
+	var in Naming
+	if err := readJSON(r, &in); err != nil {
+		jsonErr(w, 400, err.Error())
+		return
+	}
+	n := cleanNaming(in)
+	if err := a.store.Update(func(st *State) error { st.Settings.Naming = n; return nil }); err != nil {
+		jsonErr(w, 500, err.Error())
+		return
+	}
+	jsonOK(w, map[string]any{"ok": true, "naming": n})
+}
+
+type previewItem struct {
+	Source  string `json:"source"`
+	ID      string `json:"id"`
+	Orig    string `json:"orig"`
+	Name    string `json:"name"`
+	Country string `json:"country"`
+	Include bool   `json:"include"`
+	Info    bool   `json:"info"`
+}
+
+// apiNamingPreview: the names the real configs would get with the naming
+// being edited (global template, or one source's settings), before saving.
+func (a *App) apiNamingPreview(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Naming *Naming `json:"naming"`
+		Source *Source `json:"source"`
+		Limit  int     `json:"limit"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		jsonErr(w, 400, err.Error())
+		return
+	}
+	st := a.store.Get()
+	if in.Naming != nil {
+		st.Settings.Naming = cleanNaming(*in.Naming)
+	}
+	only := ""
+	if p := in.Source; p != nil {
+		if err := cleanSourceNaming(p); err != nil {
+			jsonErr(w, 400, err.Error())
+			return
+		}
+		if s := st.Source(p.ID); s != nil {
+			only = s.ID
+			s.NameMode, s.Naming, s.Country, s.CountryFallback, s.HideInfo = p.NameMode, p.Naming, p.Country, p.CountryFallback, p.HideInfo
+			s.Prefix, s.PrefixText, s.Flag = p.Prefix, p.PrefixText, strings.TrimSpace(p.Flag)
+			if p.Name != "" {
+				s.Name = strings.TrimSpace(p.Name)
+			}
+		} else {
+			jsonOK(w, map[string]any{"items": []previewItem{}, "total": 0})
+			return
+		}
+	}
+	if in.Limit <= 0 || in.Limit > 200 {
+		in.Limit = 40
+	}
+	nums := a.numbers(st)
+	inc, rest := []previewItem{}, []previewItem{}
+	for _, s := range st.Sources {
+		if only != "" && s.ID != only {
+			continue
+		}
+		for _, c := range a.rtSnap(s.ID).Configs {
+			set := s.Configs[c.ID]
+			if set == nil {
+				set = &ConfigSet{}
+			}
+			info := isInfoLink(c.Link)
+			if info && s.HideInfo {
+				continue
+			}
+			it := previewItem{s.ID, c.ID, c.Link.Remark(), finalLink(st, s, set, c, nums).Remark(), configCountry(s, set, c.Link.Remark()), set.Include && s.Enabled, info}
+			if it.Include {
+				inc = append(inc, it)
+			} else {
+				rest = append(rest, it)
+			}
+		}
+	}
+	items := inc
+	if len(items) == 0 {
+		items = rest
+	}
+	total := len(items)
+	if len(items) > in.Limit {
+		items = items[:in.Limit]
+	}
+	jsonOK(w, map[string]any{"items": items, "total": total})
+}

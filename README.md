@@ -22,7 +22,7 @@ The installer asks nothing. It downloads the release binary
 `submaster.service`, picks a free random panel port, a separate free random
 subscription port, two secret paths and a random login, prints them, and
 opens the SSH menu. Running it again updates the binary and keeps every
-setting. A given version: `bash <(curl -fsSL …/install.sh) v0.1.0`.
+setting. A given version: `bash <(curl -fsSL …/install.sh) v0.2.0`.
 
 ## SSH menu
 
@@ -48,7 +48,7 @@ container) it uses nginx's webroot when possible, otherwise stops that
 service for a few seconds and **always** starts it again. SSH is never
 stopped. Certificates it issued are renewed automatically.
 
-## Features (v0.1.0)
+## Features
 
 - **Sources**: name, flag (emoji or country code), enabled, own User-Agent
   (default `v2rayNG`, so Marzban/Hiddify answer with share links), fetch
@@ -96,11 +96,42 @@ stopped. Certificates it issued are renewed automatically.
   CSRF header + Origin check on every change, login rate limit (5 tries / 5
   min per IP), strict CSP.
 
+## Config names (v0.2.0)
+
+Settings → **Config names**: one template for every config's name, with a
+live preview over your real configs. Presets: `{flag} {country} | {proto}`,
+`{flag} {country_fa} {n_fa}`, `{flag} {cc}-{n} · {source}`,
+`{flag} {country} • {sec} {net}`, `{name}`.
+
+| Placeholder | Value |
+|---|---|
+| `{flag}` `{country}` `{country_fa}` `{cc}` | the config's country: 🇩🇪, Germany, آلمان, DE |
+| `{source}` | source name |
+| `{name}` / `{orig}` | upstream name without flags and traffic / days, or exactly as sent |
+| `{proto}` `{net}` `{sec}` | VLESS, WS, TLS … |
+| `{n}` / `{n_fa}` | number: per country (always) or only for names that repeat |
+| `{sep}` | the chosen separator (`\|` `•` `─` `-` `·`) |
+
+Placeholders without a value disappear with their separator (no
+`🇩🇪  |  | VLESS`), and empty `()` / `[]` are removed. Plus a prefix and a
+suffix.
+
+The country comes from: the config's own choice → the source's country
+(always, or only when the name has none) → a flag emoji in the name → a
+country / city name in English or Persian → an upper-case code (`DE`, `UK`,
+`USA`; ambiguous ones such as `SS`, `WS`, `ID` are ignored).
+
+Per source: global template, own template, or keep the source's names; a
+searchable country picker; "show info lines" (the panel's fake
+`0.0.0.0` remaining-traffic lines keep their text, or are left out of users'
+subscriptions). A name typed for one config always wins. **No template =
+exactly the v0.1.0 names**; nothing in `data.json` is rewritten on update.
+
 ## Build
 
 ```bash
 go vet ./... && go test ./...
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.1.0" -o submaster .
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.2.0" -o submaster .
 ```
 
 Releases: push a tag `vX.Y.Z`; GitHub Actions builds
@@ -143,6 +174,15 @@ bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/ins
   پیشوند «پرچم + نام منبع». در vmess داخل JSON تغییر می‌کند و در بقیه فقط
   host/port عوض می‌شود و همه پارامترها دست‌نخورده می‌مانند؛ SNI و Host قبلی حفظ
   می‌شوند مگر خودتان عوضشان کنید.
+- **نام کانفیگ‌ها (نسخه 0.2.0)**: در تنظیمات یک الگو مثل `{flag} {country_fa} {n_fa}`
+  با پیش‌نمایش زنده روی کانفیگ‌های واقعی. جایگزین‌ها: پرچم، کشور (انگلیسی /
+  فارسی)، کد کشور، نام منبع، نام تمیز (بدون حجم و روز)، نام اصلی، پروتکل،
+  ترنسپورت، امنیت، شماره (برای هر کشور یا فقط نام‌های تکراری)، جداکننده.
+  جایگزین خالی همراه جداکننده‌اش حذف می‌شود. کشور از انتخاب خود کانفیگ، کشور
+  منبع، ایموجی پرچم، نام کشور/شهر انگلیسی یا فارسی یا کد کشور پیدا می‌شود. هر
+  منبع می‌تواند الگوی کلی، الگوی جدا یا نام‌های خودش را داشته باشد و خط‌های
+  اطلاعات (حجم/روز باقی‌مانده) را نشان دهد یا حذف کند. نامی که برای یک کانفیگ
+  بنویسید همیشه اولویت دارد. بدون الگو، نام‌ها دقیقاً مثل نسخه 0.1.0 است.
 - **کاربران**: نام، توکن تصادفی ۲۸ کاراکتری، فعال/غیرفعال، یادداشت؛ همه
   کانفیگ‌های انتخاب‌شده یا منبع/کانفیگ دلخواه؛ نمایش حجم/انقضا (جمع منبع‌ها،
   از یک منبع، یا هیچ)؛ دکمه کپی و QR؛ `?format=plain` برای متن ساده.

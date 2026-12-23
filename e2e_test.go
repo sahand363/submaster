@@ -365,6 +365,59 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("trojan override lost after the upstream port change: %q", lines)
 	}
 
+	// naming templates (v0.2.0)
+	var cl struct{ Countries []Country }
+	if p.call("GET", "api/countries", nil, &cl); len(cl.Countries) != 250 {
+		t.Fatalf("countries: %d", len(cl.Countries))
+	}
+	tpl := map[string]any{"template": "{flag} {cc}-{n} · {proto}", "counter": "country"}
+	var pv struct {
+		Items []previewItem
+		Total int
+	}
+	p.call("POST", "api/naming/preview", map[string]any{"naming": tpl}, &pv)
+	if pv.Total != 4 || len(pv.Items) != 4 || pv.Items[0].Name != "🇩🇪 DE-1 · VLESS" {
+		t.Fatalf("naming preview: %+v", pv)
+	}
+	if st := p.call("POST", "api/naming", tpl, nil); st != 200 {
+		t.Fatalf("save naming: %d", st)
+	}
+	names := func() map[string]string {
+		lines, _, _ := getSub(t, urlAli)
+		m := map[string]string{}
+		for _, ln := range lines {
+			l := mustParse(t, ln)
+			m[l.Protocol()] = l.Remark()
+		}
+		return m
+	}
+	want := map[string]string{"vless": "🇩🇪 DE-1 · VLESS", "vmess": "🇩🇪 DE-2 · VMess", "trojan": "TJ", "hysteria2": "🇳🇱 NL-1 · Hy2"}
+	if got := names(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("templated names: %v", got)
+	}
+	// source B keeps its original names; a config's own country wins
+	p.call("POST", "api/source/save", map[string]any{"id": idB, "name": "B", "url": sB.URL + "/x", "enabled": true, "interval": 10, "nameMode": "original"}, nil)
+	var vmID string
+	for _, c := range cA.Configs {
+		if c.Proto == "vmess" {
+			vmID = c.ID
+		}
+	}
+	p.call("POST", "api/configs/override", map[string]any{"source": idA, "id": vmID, "country": "fi"}, nil)
+	want["hysteria2"], want["vmess"] = "NL-hy2", "🇫🇮 FI-1 · VMess"
+	if got := names(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("original mode / config country: %v", got)
+	}
+	if code := p.call("POST", "api/configs/override", map[string]any{"source": idA, "id": vmID, "country": "XX"}, nil); code != 400 {
+		t.Fatalf("bad country accepted: %d", code)
+	}
+	// empty template: back to the v0.1.0 names
+	p.call("POST", "api/naming", map[string]any{}, nil)
+	p.call("POST", "api/configs/override", map[string]any{"source": idA, "id": vmID}, nil)
+	if got := names(); got["vless"] != "🇩🇪 A | DE-reality-9GB📊" || got["vmess"] != "🇩🇪 A | VM-DE" || got["trojan"] != "🇩🇪 A | TJ" || got["hysteria2"] != "NL-hy2" {
+		t.Fatalf("legacy names after clearing the template: %v", got)
+	}
+
 	// disable a user: 404
 	p.call("POST", "api/user/save", map[string]any{"id": u2.ID, "name": "sara", "enabled": false, "all": true}, nil)
 	if _, _, code := getSub(t, urlSara); code != 404 {
