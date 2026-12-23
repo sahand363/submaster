@@ -1,0 +1,35 @@
+/* theme: emerald | layout: compact | mode: dark | name: Emerald | fa: زمردی */
+[data-theme=emerald]{
+  color-scheme:dark;
+  --bg:#0b1a1f; --fx:url(themes/emerald-waves.svg);
+  --shell:transparent; --shell-bd:transparent;
+  --card:rgba(13,30,36,.72); --card-bd:rgba(46,230,166,.16); --card-blur:blur(12px);
+  --shadow:0 18px 50px rgba(0,0,0,.35);
+  --ink:#eef7f5; --muted:#93aeb0; --line:rgba(147,174,176,.18); --soft:rgba(255,255,255,.03); --field:rgba(4,14,18,.6);
+  --accent:#2ee6a6; --accent-2:#22c995; --accent-soft:rgba(46,230,166,.12); --accent-ink:#03140f;
+  --btn-dark:#2ee6a6; --btn-dark-ink:#03140f;
+  --track:rgba(255,255,255,.1); --fill:linear-gradient(90deg,#15a37a,#2ee6a6);
+  --bar1:#3cf0b4; --bar2:#0f8f6c; --logo1:#3cf0b4; --logo2:#12a57c; --check:#0b1a1f; --ring1:#3cf0b4; --ring2:#129c78; --ring-track:rgba(46,230,166,.12);
+  --ok:#2ee6a6; --ok-soft:rgba(46,230,166,.13); --bad:#ff6b72; --bad-soft:rgba(255,107,114,.13); --warn:#ffb547; --warn-soft:rgba(255,181,71,.13);
+  --off:#8ea0a6; --off-soft:rgba(255,255,255,.07);
+  --tab-on:rgba(46,230,166,.16); --tab-on-ink:#2ee6a6; --em:#2ee6a6; --grid:rgba(147,174,176,.2); --qr-bg:#fff;
+  --radius:20px;
+}
+[data-theme=emerald] .tool{background:rgba(9,22,27,.75)}
+[data-theme=emerald] .ring{display:block;filter:drop-shadow(0 0 8px rgba(46,230,166,.35))}
+[data-theme=emerald] .hero-art::before{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,rgba(46,230,166,.14),transparent 70%)}
+[data-theme=emerald] .hero-logo{width:46%;height:46%}
+[data-theme=emerald] .hero-logo .logo-shield{fill:none;stroke:url(#smd-g-logo);stroke-width:4}
+[data-theme=emerald] .hero-logo .logo-check{stroke:#2ee6a6;stroke-width:5}
+[data-theme=emerald] .logo .logo-shield{fill:url(#smd-g-logo)}
+[data-theme=emerald] .used-n,[data-theme=emerald] .used-n small{color:#fff}
+[data-theme=emerald] .bar i{box-shadow:0 0 12px rgba(46,230,166,.5)}
+[data-theme=emerald] .tabs{background:rgba(0,0,0,.25);border-color:rgba(147,174,176,.18)}
+[data-theme=emerald] .tab.on{box-shadow:inset 0 0 0 1px rgba(46,230,166,.55);font-weight:600}
+[data-theme=emerald] .bars .col{filter:drop-shadow(0 0 3px rgba(46,230,166,.4))}
+[data-theme=emerald] .btn-dark{font-weight:700}
+[data-theme=emerald] .btn-ghost{background:rgba(0,0,0,.2)}
+[data-theme=emerald] .tile{background:rgba(0,0,0,.18)}
+[data-theme=emerald] .app-ic{color:#2ee6a6}
+[data-theme=emerald] .s-v{color:#fff}
+[data-theme=emerald] .modal-card{background:#0d1e24}

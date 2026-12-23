@@ -17,7 +17,7 @@ import (
 	"golang.org/x/term"
 )
 
-var version = "0.2.0"
+var version = "0.3.0"
 
 const repo = "sahand363/submaster"
 
@@ -75,6 +75,7 @@ func serve(dir string) {
 	}
 	app.loadCaches()
 	go app.fetchLoop()
+	go app.usageLoop()
 
 	var tlsCfg *tls.Config
 	if app.tls {

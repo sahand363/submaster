@@ -6,6 +6,7 @@ package main
 //	panel.json        login, ports, secret paths, SSL (changed from the SSH menu)
 //	data.json         sources, config choices, users, settings (the web panel)
 //	cache/<id>.json   last good copy of each source's subscription
+//	usage.json        daily traffic per user for the dashboard (v0.3.0)
 
 import (
 	"encoding/json"
@@ -106,16 +107,18 @@ type User struct {
 	Pick     map[string][]string `json:"pick,omitempty"` // source id -> config ids or ["*"]
 	InfoMode string              `json:"infoMode"`       // "sum" | "none" | "src:<source id>"
 	Title    string              `json:"title,omitempty"`
+	Theme    string              `json:"theme,omitempty"` // dashboard theme ("" = default, v0.3.0)
 	Created  int64               `json:"created"`
 	LastSeen int64               `json:"lastSeen,omitempty"`
 }
 
 type Settings struct {
-	Title       string `json:"title"`       // profile-title (default; users may have their own)
-	UpdateHours int    `json:"updateHours"` // profile-update-interval
-	SubHost     string `json:"subHost,omitempty"`
-	Separator   string `json:"separator,omitempty"` // between prefix and remark (no template)
-	Naming      Naming `json:"naming"`              // empty template = v0.1.0 names
+	Title       string       `json:"title"`       // profile-title (default; users may have their own)
+	UpdateHours int          `json:"updateHours"` // profile-update-interval
+	SubHost     string       `json:"subHost,omitempty"`
+	Separator   string       `json:"separator,omitempty"` // between prefix and remark (no template)
+	Naming      Naming       `json:"naming"`              // empty template = v0.1.0 names
+	Dash        DashSettings `json:"dash"`                // user dashboard (v0.3.0)
 }
 
 type State struct {

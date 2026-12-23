@@ -41,6 +41,8 @@ type App struct {
 
 	seenMu sync.Mutex
 	seen   map[string]time.Time
+
+	usage *UsageStore
 }
 
 func NewApp(dir string) (*App, error) {
@@ -50,7 +52,7 @@ func NewApp(dir string) (*App, error) {
 	}
 	c := LoadPanelConfig(dir)
 	a := &App{dir: dir, cfg: c, store: st, sessions: map[string]time.Time{}, fails: map[string][]time.Time{},
-		rt: map[string]*srcRT{}, seen: map[string]time.Time{}}
+		rt: map[string]*srcRT{}, seen: map[string]time.Time{}, usage: OpenUsage(dir)}
 	a.tls = c.CertFile != "" && c.KeyFile != ""
 	return a, nil
 }
@@ -250,6 +252,7 @@ func (a *App) Routes() http.Handler {
 	mux.HandleFunc(b+"api/countries", a.api(a.apiCountries))
 	mux.HandleFunc(b+"api/naming", a.api(a.apiNaming))
 	mux.HandleFunc(b+"api/naming/preview", a.api(a.apiNamingPreview))
+	mux.HandleFunc(b+"api/dash", a.api(a.apiDash))
 	mux.HandleFunc(b, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == b || r.URL.Path == b+"index.html" {
 			w.Header().Set("Cache-Control", "no-store")
@@ -342,6 +345,7 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 		"version": version, "admin": a.cfg.User, "panelURL": a.panelURL(), "subBase": base,
 		"subPort": a.subPort(), "tls": a.tls, "domain": a.cfg.Domain,
 		"settings": st.Settings, "sources": srcs, "users": users, "now": nowUnix(),
+		"dashThemes": dashThemes, "dashApps": dashApps,
 	})
 }
 
@@ -622,6 +626,9 @@ func (a *App) apiUserSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
+	if _, ok := findTheme(in.Theme); !ok {
+		in.Theme = ""
+	}
 	if in.Name == "" {
 		jsonErr(w, 400, "name required")
 		return
@@ -642,6 +649,7 @@ func (a *App) apiUserSave(w http.ResponseWriter, r *http.Request) {
 			return errors.New("no such user")
 		}
 		u.Name, u.Enabled, u.Note, u.All, u.Pick, u.InfoMode, u.Title = in.Name, in.Enabled, strings.TrimSpace(in.Note), in.All, in.Pick, in.InfoMode, strings.TrimSpace(in.Title)
+		u.Theme = in.Theme
 		return nil
 	})
 	if err != nil {

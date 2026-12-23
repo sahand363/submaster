@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}" data-theme="{{.Theme.ID}}" data-layout="{{.Theme.Layout}}" data-tmode="{{.Theme.Mode}}" data-themes="{{.ThemeMap}}" data-pick="{{if .Pick}}1{{end}}" class="smd{{if .FA}} fa{{end}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>{{.Brand}} · {{.Name}}</title>
+{{if .FA}}<link rel="preload" href="{{.Assets}}vazirmatn.woff2?v={{.V}}" as="font" type="font/woff2" crossorigin>{{end}}
+<link rel="stylesheet" href="{{.Assets}}dash.css?v={{.V}}">
+<script src="{{.Assets}}boot.js?v={{.V}}"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <linearGradient id="smd-g-logo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s-logo1"/><stop offset="1" class="s-logo2"/></linearGradient>
+    <linearGradient id="smd-g-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s-bar1"/><stop offset="1" class="s-bar2"/></linearGradient>
+    <linearGradient id="smd-g-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="s-ring1"/><stop offset="1" class="s-ring2"/></linearGradient>
+  </defs>
+</svg>
+<div class="fx" aria-hidden="true"><i class="fx1"></i><i class="fx2"></i><i class="fx3"></i></div>
+
+<div class="shell">
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path class="logo-shield" d="M32 4 56 12.5V31c0 14.5-10 25.5-24 29.5C18 56.5 8 45.5 8 31V12.5z"/><path class="logo-check" d="m21 32.5 8 8 15-16"/></svg>
+    <span class="brand-name">{{.Brand}}</span>
+  </div>
+  <div class="tools">
+    <label class="tool lang" title="{{.T.language}}">{{icon "globe"}}<select id="smdLang" aria-label="{{.T.language}}">{{range .Langs}}<option value="{{index . 0}}"{{if eq (index . 0) $.Lang}} selected{{end}}>{{index . 1}}</option>{{end}}</select>{{icon "chev"}}</label>
+    {{if .Pick}}<label class="tool theme-pick" title="{{.T.theme}}">{{icon "palette"}}<select id="smdTheme" aria-label="{{.T.theme}}">{{range .Themes}}<option value="{{.ID}}" data-layout="{{.Layout}}" data-mode="{{.Mode}}"{{if .Sel}} selected{{end}}>{{.Label}}</option>{{end}}</select>{{icon "chev"}}</label>{{end}}
+    <button type="button" class="tool icon-btn mode-btn" id="smdMode" title="{{.T.mode}}" aria-label="{{.T.mode}}"><span class="m-light">{{icon "sun"}}</span><span class="m-dark">{{icon "moon"}}</span></button>
+  </div>
+</header>
+
+<main>
+<section class="card sub st-{{.Status}}" aria-labelledby="smdName">
+  <div class="hero-art" aria-hidden="true">
+    <svg class="ring" viewBox="0 0 120 120"><circle class="ring-track" cx="60" cy="60" r="54"/><circle class="ring-fill" cx="60" cy="60" r="54" stroke-dasharray="{{.RingLen}} 339.292" transform="rotate(-90 60 60)"/></svg>
+    <svg class="crown" viewBox="0 0 64 34"><path d="M6 30 3 8l15 11L32 2l14 17L61 8l-3 22z"/><circle cx="3" cy="7" r="3"/><circle cx="32" cy="3" r="3"/><circle cx="61" cy="7" r="3"/></svg>
+    <svg class="hero-logo" viewBox="0 0 64 64"><path class="logo-shield" d="M32 4 56 12.5V31c0 14.5-10 25.5-24 29.5C18 56.5 8 45.5 8 31V12.5z"/><path class="logo-check" d="m21 32.5 8 8 15-16"/></svg>
+  </div>
+
+  <div class="sub-main">
+    <div class="sub-head">
+      <div class="who">
+        <div class="eyebrow"><span class="ey-stacked">{{.T.subscription}}</span><span class="ey-compact">{{.T.vpnSub}}</span></div>
+        <h1 id="smdName" class="uname" dir="auto">{{.Name}}</h1>
+      </div>
+      <span class="pill status">{{.StatusTx}}</span>
+    </div>
+    <div class="traffic">
+      <div class="t-label">{{.T.trafficUsage}}</div>
+      <div class="used"><b class="used-n">{{.UsedNum}} <small>{{.UsedU}}</small></b><span class="used-total"> / {{if .Unlimited}}<span class="inf" title="{{.T.unlimited}}">∞</span>{{else}}{{.Total}}{{end}}</span></div>
+      <div class="bar-row"><div class="bar{{if .Unlimited}} unl{{end}}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{.Pct}}"><i style="width: {{.Pct}}%"></i></div><span class="pct">{{.PctTx}}</span></div>
+    </div>
+    <div class="meta-row">
+      <div class="meta left-info">{{icon "download"}}<span>{{.Left}}</span></div>
+      <div class="meta exp-info">{{icon "calendar"}}<span><span class="m-k">{{.T.expires}}:</span> <span{{if .ExpDateAlt}} title="{{.ExpDateAlt}}"{{end}}>{{.ExpDate}}</span>{{if .ExpIn}}<em class="exp-in">({{.ExpIn}})</em>{{end}}</span></div>
+    </div>
+    {{if not .HasInfo}}<p class="note">{{.T.noInfo}}</p>{{end}}
+    {{if eq .Status "disabled"}}<p class="note warn">{{.T.disabledHint}}</p>{{end}}
+  </div>
+
+  <div class="sub-side">
+    <div class="side-item">{{icon "calendar"}}<div><div class="s-k">{{.T.expiresOn}}</div><div class="s-v"{{if .ExpDateAlt}} title="{{.ExpDateAlt}}"{{end}}>{{.ExpDate}}</div>{{if .ExpIn}}<div class="s-em">({{.ExpIn}})</div>{{end}}</div></div>
+    {{if .ShowLinks}}<div class="side-item">{{icon "link"}}<div><div class="s-k">{{.T.configLink}}</div><button type="button" class="s-link" data-copy="{{.SubURL}}" data-done="{{.T.copied}}" dir="ltr" title="{{.T.copy}}">{{.SubShort}}</button></div></div>{{end}}
+  </div>
+
+  {{if .ShowLinks}}<figure class="qr-inline"><div class="qr-box">{{.QR}}</div><figcaption>{{.T.scan}}</figcaption></figure>{{end}}
+
+  <div class="tiles">
+    {{range .Tiles}}<div class="tile"><span class="t-ic">{{icon .Icon}}</span><div><div class="t-k">{{.Label}}</div><div class="t-v">{{.Value}}</div></div></div>{{end}}
+  </div>
+</section>
+
+<section class="card usage" aria-labelledby="smdDaily">
+  <div class="card-head">
+    <h2 id="smdDaily">{{icon "chart"}}<span>{{.T.daily}}</span></h2>
+    <div class="tabs" role="tablist">{{range .Charts}}<button type="button" role="tab" class="tab{{if .Active}} on{{end}}" data-range="{{.Days}}" aria-selected="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</button>{{end}}</div>
+  </div>
+  {{range .Charts}}
+  <div class="chart" data-range="{{.Days}}"{{if not .Active}} hidden{{end}}>
+    <div class="y-axis">{{range .YTicks}}<span>{{.}}</span>{{end}}</div>
+    <div class="plot">
+      {{.Bars}}
+      <div class="x-axis">{{range .XTicks}}<span style="inset-inline-start: {{.Pos}}%">{{.Label}}</span>{{end}}</div>
+    </div>
+  </div>
+  {{end}}
+  {{with index .Charts 2}}{{if .Empty}}<p class="note">{{$.T.noHistory}}</p>{{end}}{{end}}
+</section>
+
+{{if .ShowLinks}}
+<section class="card link" aria-labelledby="smdLink">
+  <h2 id="smdLink">{{icon "link"}}<span>{{.T.subLink}}</span></h2>
+  <p class="hint">{{.T.subHint}}</p>
+  <div class="link-row">
+    <input class="link-field" id="smdSub" type="text" readonly value="{{.SubURL}}" dir="ltr" aria-label="{{.T.subLink}}">
+    <button type="button" class="btn btn-dark copy-btn" data-copy="{{.SubURL}}" data-done="{{.T.copied}}">{{icon "copy"}}<span>{{.T.copy}}</span></button>
+  </div>
+  <div class="link-actions">
+    <button type="button" class="btn btn-ghost" data-qr="sub" data-title="{{.T.subLink}}">{{icon "qr"}}<span>{{.T.qr}}</span></button>
+  </div>
+  {{if .Configs}}
+  <details class="configs">
+    <summary><span>{{.T.configs}}</span> <span class="count">{{.ConfigCount}}</span>{{icon "chev"}}</summary>
+    <p class="hint">{{.T.configsHint}}</p>
+    <ul class="cfg-list">
+      {{range .Configs}}<li class="cfg"><span class="cfg-name" dir="auto">{{.Name}}</span><span class="cfg-act"><button type="button" class="btn btn-sm btn-ghost" data-copy="{{.Link}}" data-done="{{$.T.copied}}">{{icon "copy"}}<span>{{$.T.copy}}</span></button><button type="button" class="btn btn-sm btn-ghost" data-qr="{{.I}}" data-title="{{.Name}}" aria-label="{{$.T.qr}}">{{icon "qr"}}</button></span></li>{{end}}
+    </ul>
+  </details>
+  {{end}}
+  <template id="smdQrSub">{{.QR}}</template>
+</section>
+
+{{if .Apps}}
+<section class="card apps" aria-labelledby="smdApps">
+  <h2 id="smdApps">{{icon "apps"}}<span>{{.T.apps}}</span></h2>
+  <ul class="app-list">
+    {{range .Apps}}<li class="app app-{{.ID}}">
+      <span class="app-ic" aria-hidden="true">{{.Initial}}</span>
+      <div class="app-txt"><b>{{.Name}}</b><span class="app-pf"><bdi>{{.Platforms}}</bdi></span></div>
+      <div class="app-act">
+        {{if .Add}}<a class="btn btn-outline" href="{{.Add}}">{{$.T.addToApp}}</a>{{end}}
+        <a class="btn btn-ghost" href="{{.Download}}" target="_blank" rel="noopener noreferrer">{{icon "download"}}<span>{{$.T.dl}}</span></a>
+      </div>
+    </li>{{end}}
+  </ul>
+</section>
+{{end}}
+{{end}}
+</main>
+
+<footer class="foot"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path class="logo-shield" d="M32 4 56 12.5V31c0 14.5-10 25.5-24 29.5C18 56.5 8 45.5 8 31V12.5z"/><path class="logo-check" d="m21 32.5 8 8 15-16"/></svg><span>{{.Footer}}</span></footer>
+</div>
+
+<div class="modal" id="smdModal" hidden role="dialog" aria-modal="true" aria-labelledby="smdModalT">
+  <div class="modal-card">
+    <h3 id="smdModalT"></h3>
+    <div class="modal-qr"></div>
+    <button type="button" class="btn btn-dark modal-x">{{.T.close}}</button>
+  </div>
+</div>
+<script src="{{.Assets}}dash.js?v={{.V}}"></script>
+</body>
+</html>

@@ -309,6 +309,39 @@ func TestEndToEnd(t *testing.T) {
 		t.Errorf("headers: %v", h)
 	}
 
+	// v0.3.0 user dashboard: a browser gets the page, assets load, the panel saves its settings
+	breq, _ := http.NewRequest("GET", urlAli, nil)
+	breq.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36")
+	breq.Header.Set("Accept", "text/html,*/*;q=0.8")
+	if resp, err := http.DefaultClient.Do(breq); err != nil || resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
+		t.Fatalf("dashboard: %v %v", err, resp)
+	} else {
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if !strings.Contains(string(b), "upload") && !strings.Contains(string(b), "Upload") || !strings.Contains(string(b), urlAli) {
+			t.Errorf("dashboard body: %.300s", b)
+		}
+	}
+	if resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d%s_/dash.css?v=1", cfg.SubPort, cfg.SubPath)); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("dashboard css: %v %v", err, resp)
+	}
+	if code := p.call("POST", "api/dash", map[string]any{"brand": "MyVPN", "theme": "gold", "lang": "fa", "apps": map[string]any{"happ": map[string]any{"on": true}}}, &e); code != 200 {
+		t.Fatalf("save dashboard settings: %d %v", code, e)
+	}
+	if resp, err := http.DefaultClient.Do(breq); err == nil {
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if !strings.Contains(string(b), "MyVPN") || !strings.Contains(string(b), `data-theme="gold"`) || !strings.Contains(string(b), `lang="fa"`) || !strings.Contains(string(b), "happ://add/") {
+			t.Errorf("dashboard settings not applied")
+		}
+	}
+	if code := p.call("POST", "api/dash", map[string]any{"off": true}, &e); code != 200 {
+		t.Fatalf("dashboard off: %d", code)
+	}
+	if resp, err := http.DefaultClient.Do(breq); err != nil || strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
+		t.Errorf("dashboard off but a page was served")
+	}
+
 	lines, h, _ = getSub(t, urlSara+"?format=plain")
 	if len(lines) != 1 || !strings.HasPrefix(lines[0], "hysteria2://") {
 		t.Fatalf("sara sub: %q", lines)

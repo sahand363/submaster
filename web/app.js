@@ -92,6 +92,18 @@ Object.assign(T.fa, {
   cfgCountry: 'کشور', detected: 'پیدا شده در نام', noneDetected: 'پیدا نشد', infoLine: 'اطلاعات',
   seps: 'جداکننده'
 });
+Object.assign(T.en, {
+  dashT: 'User dashboard', dashHint: 'Opening a subscription link in a browser shows the user a page with traffic, expiry, daily usage, the link with QR and app buttons. VPN apps keep getting the subscription. ?format=html always opens the page.',
+  dashOn: 'Show the dashboard to browsers', dashBrand: 'Brand name', dashFooter: 'Footer text (empty = built-in)', dashTheme: 'Default theme', dashLang: 'Default page language',
+  dashPick: 'Users may switch the theme on the page', dashApps: 'Apps on the page', dashAppUrl: 'Own download link (empty = official)', themeUser: 'Dashboard theme',
+  themeDefault: 'Default (Settings)', openDash: 'Dashboard'
+});
+Object.assign(T.fa, {
+  dashT: 'داشبورد کاربر', dashHint: 'باز کردن لینک اشتراک در مرورگر، صفحه‌ای با حجم، انقضا، مصرف روزانه، لینک و QR و دکمه اپ‌ها نشان می‌دهد. اپ‌های VPN همان اشتراک قبلی را می‌گیرند. ‎?format=html‎ همیشه صفحه را باز می‌کند.',
+  dashOn: 'نمایش داشبورد در مرورگر', dashBrand: 'نام برند', dashFooter: 'متن پایین صفحه (خالی = پیش‌فرض)', dashTheme: 'پوسته پیش‌فرض', dashLang: 'زبان پیش‌فرض صفحه',
+  dashPick: 'کاربر بتواند پوسته را در صفحه عوض کند', dashApps: 'اپ‌های صفحه', dashAppUrl: 'لینک دانلود دلخواه (خالی = رسمی)', themeUser: 'پوسته داشبورد',
+  themeDefault: 'پیش‌فرض (تنظیمات)', openDash: 'داشبورد'
+});
 const LANGS = [['en', 'English', 'English', false], ['fa', 'فارسی', 'Persian', true]];
 let lang = localStorage.getItem('submaster-lang') || 'en';
 if (!T[lang]) lang = 'en';
@@ -526,6 +538,7 @@ async function userForm(u) {
           <option value="none"${u.infoMode === 'none' ? ' selected' : ''}>${t('infoNone')}</option>
           ${S.sources.map(s => `<option value="src:${s.id}"${u.infoMode === 'src:' + s.id ? ' selected' : ''}>${t('infoFrom')}${srcName(s)}</option>`).join('')}
         </select></label>
+        <label><span>${t('themeUser')}</span><select name="theme"><option value="">${t('themeDefault')}</option>${(S.dashThemes || []).map(x => `<option value="${esc(x.id)}"${u.theme === x.id ? ' selected' : ''}>${esc(lang === 'fa' ? x.fa : x.name)}</option>`).join('')}</select></label>
       </div>
       ${chk('enabled', u.enabled, t('enabled'))}
       <h4 class="sm-h4">${t('access')}</h4>
@@ -557,7 +570,7 @@ async function userForm(u) {
       if (sel.value === 'all') p[id] = ['*'];
       else if (sel.value === 'pick') { const ids = [...m.querySelectorAll(`[data-list="${id}"] input:checked`)].map(x => x.dataset.c); if (ids.length) p[id] = ids; }
     });
-    const body = { id: u.id || '', name: f.get('name'), note: f.get('note'), title: f.get('title'), infoMode: f.get('infoMode'), enabled: !!f.get('enabled'), all, pick: p };
+    const body = { id: u.id || '', name: f.get('name'), note: f.get('note'), title: f.get('title'), theme: f.get('theme') || '', infoMode: f.get('infoMode'), enabled: !!f.get('enabled'), all, pick: p };
     try { await api('user/save', { body }); closeModal(); toast(t('saved')); load(); }
     catch (er) { m.querySelector('#ufErr').textContent = er.message; }
   };
@@ -566,7 +579,7 @@ async function userPreview(u) {
   try {
     const r = await api('user/preview?id=' + u.id);
     const m = modal(`<h3>${t('preview')} · ${esc(u.name)}</h3>
-      <div class="sm-sub"><div class="mono sub-url">${esc(r.url)}</div><div class="actions"><button class="btn small primary" data-copy="${esc(r.url)}">${t('copy')}</button><button class="btn small" data-qr="${esc(r.url)}" data-name="${esc(u.name)}">QR</button></div></div>
+      <div class="sm-sub"><div class="mono sub-url">${esc(r.url)}</div><div class="actions"><button class="btn small primary" data-copy="${esc(r.url)}">${t('copy')}</button><button class="btn small" data-qr="${esc(r.url)}" data-name="${esc(u.name)}">QR</button>${S.settings.dash && S.settings.dash.off ? '' : `<a class="btn small ghost" target="_blank" rel="noopener noreferrer" href="${esc(r.url)}?format=html">${t('openDash')}</a>`}</div></div>
       <p class="muted small">${t('plainHint')} ${r.info ? '· ' + infoText(r.info) : ''}</p>
       <div class="sm-list">${r.links.map(l => `<div class="sm-row"><div class="sm-main"><b class="sm-name">${esc(l.remark)}</b><div class="mono small sm-link">${esc(l.link)}</div></div><button class="btn small ghost" data-copy="${esc(l.link)}">${t('copy')}</button></div>`).join('') || `<div class="empty">—</div>`}</div>
       <div class="actions"><button class="btn wide" id="pvX">${t('close')}</button></div>`, true);
@@ -584,7 +597,38 @@ function renderSettings() {
   }
   $('#setSubBase').innerHTML = `${t('subBase')}: ${ltr(S.subBase)}`;
   renderNaming();
+  renderDash();
 }
+// user dashboard card
+let dashFilled = false;
+function renderDash() {
+  const fm = $('#dashForm'); if (!fm) return;
+  if (dashFilled && fm._lang === lang) return;
+  if (dashFilled && fm.contains(document.activeElement)) return;
+  const d = S.settings.dash || {}, apps = d.apps || {};
+  fm._lang = lang;
+  fm.querySelector('#dashFields').innerHTML = `
+    ${chk('on', !d.off, t('dashOn'))}
+    <div class="form">
+      <label><span>${t('dashBrand')}</span><input name="brand" maxlength="40" dir="auto" placeholder="SubMaster" value="${esc(d.brand || '')}"></label>
+      <label><span>${t('dashFooter')}</span><input name="footer" maxlength="160" dir="auto" value="${esc(d.footer || '')}"></label>
+      <label><span>${t('dashTheme')}</span><select name="theme">${(S.dashThemes || []).map(x => `<option value="${esc(x.id)}"${(d.theme || 'mint') === x.id ? ' selected' : ''}>${esc(lang === 'fa' ? x.fa : x.name)}</option>`).join('')}</select></label>
+      <label><span>${t('dashLang')}</span><select name="lang"><option value="">English</option><option value="fa"${d.lang === 'fa' ? ' selected' : ''}>فارسی</option></select></label>
+    </div>
+    ${chk('pick', !d.noPick, t('dashPick'))}
+    <h4 class="sm-h4">${t('dashApps')}</h4>
+    <div class="stack">${(S.dashApps || []).map(a => { const x = apps[a.id] || {}; const on = x.on === undefined || x.on === null ? a.default : x.on; return `
+      <div class="sm-row"><div class="sm-main">${chk('app_' + a.id, on, `<b>${esc(a.name)}</b> <span class="muted small">${esc(a.platforms)}</span>`)}
+      <input name="url_${esc(a.id)}" dir="ltr" class="mono" placeholder="${esc(a.download)}" title="${esc(t('dashAppUrl'))}" value="${esc(x.url || '')}"></div></div>`; }).join('')}</div>`;
+  dashFilled = true;
+}
+$('#dashForm').onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const apps = {};
+  (S.dashApps || []).forEach(a => { apps[a.id] = { on: !!f.get('app_' + a.id), url: (f.get('url_' + a.id) || '').trim() }; });
+  const body = { off: !f.get('on'), brand: f.get('brand'), footer: f.get('footer'), theme: f.get('theme'), lang: f.get('lang'), noPick: !f.get('pick'), apps };
+  try { await api('dash', { body }); toast(t('saved')); dashFilled = false; load(); } catch (er) { fail(er); }
+};
 $('#setForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements;
   try { await api('settings', { body: { title: f.title.value, updateHours: +f.updateHours.value || 1, subHost: f.subHost.value, separator: f.separator.value } }); toast(t('saved')); setFilled = false; load(); }

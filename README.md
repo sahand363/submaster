@@ -22,7 +22,7 @@ The installer asks nothing. It downloads the release binary
 `submaster.service`, picks a free random panel port, a separate free random
 subscription port, two secret paths and a random login, prints them, and
 opens the SSH menu. Running it again updates the binary and keeps every
-setting. A given version: `bash <(curl -fsSL …/install.sh) v0.2.0`.
+setting. A given version: `bash <(curl -fsSL …/install.sh) v0.3.0`.
 
 ## SSH menu
 
@@ -127,11 +127,46 @@ searchable country picker; "show info lines" (the panel's fake
 subscriptions). A name typed for one config always wins. **No template =
 exactly the v0.1.0 names**; nothing in `data.json` is rewritten on update.
 
+## User dashboard (v0.3.0)
+
+A user who opens their subscription link **in a browser** gets a page
+instead of base64: status (Active / Expired / Traffic used up / Disabled),
+used / total traffic with a progress bar, remaining traffic, expiry (Jalali
+in Persian), upload / download tiles, a daily-usage chart (7 / 30 / 90
+days), the link with Copy and QR, the single configs (each with Copy / QR),
+and "Add to app" / Download buttons for v2rayNG, Hiddify, Streisand, V2Box
+(Happ and NekoBox can be switched on). English and Persian (RTL, Vazirmatn,
+Persian digits), light / dark, mobile friendly, every asset embedded (no
+CDN).
+
+- **Apps are unaffected**: a request whose User-Agent is a VPN app
+  (v2rayNG, Hiddify, Streisand, V2Box, sing-box, Clash/Mihomo, NekoBox, Happ,
+  FoXray, Shadowrocket, …) or that does not accept `text/html` gets the
+  subscription exactly as before. `?format=html` always opens the page;
+  `?format=plain` etc. keep working.
+- **Settings → User dashboard**: on/off, brand name, footer text, default
+  theme, default language, whether users may switch the theme, which apps
+  are shown and an own download link per app (e.g. a mirror reachable from
+  Iran). Each user can have their own theme (user form).
+- **Themes**: `mint` (light/dark), `gold` and `emerald` (dark, compact hero
+  with a QR code). Users can switch theme and language on the page; the
+  choice is kept in their browser.
+- **Daily usage**: SubMaster snapshots each user's total traffic at most
+  once an hour (when the link is fetched and by an hourly timer) and keeps
+  per-day sums for 100 days in `usage.json`. A total that goes down (an
+  upstream reset) starts a new baseline. The chart starts empty and fills
+  from the update day on.
+- **New theme** = one file `dash/themes/<id>.css` whose first line is
+  `/* theme: <id> | layout: stacked|compact | mode: both|dark|light | name: … | fa: … */`
+  and whose rules start with `[data-theme=<id>]` (set the CSS variables listed
+  at the top of `dash/base.css`, add effects; images go next to it). It is
+  picked up at start-up; no Go change.
+
 ## Build
 
 ```bash
 go vet ./... && go test ./...
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.2.0" -o submaster .
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.3.0" -o submaster .
 ```
 
 Releases: push a tag `vX.Y.Z`; GitHub Actions builds
@@ -186,6 +221,14 @@ bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/ins
 - **کاربران**: نام، توکن تصادفی ۲۸ کاراکتری، فعال/غیرفعال، یادداشت؛ همه
   کانفیگ‌های انتخاب‌شده یا منبع/کانفیگ دلخواه؛ نمایش حجم/انقضا (جمع منبع‌ها،
   از یک منبع، یا هیچ)؛ دکمه کپی و QR؛ `?format=plain` برای متن ساده.
+- **داشبورد کاربر (نسخه 0.3.0)**: اگر کاربر لینک اشتراک را در مرورگر باز کند
+  صفحه‌ای می‌بیند با وضعیت، حجم مصرفی و باقی‌مانده، تاریخ انقضا (شمسی)، نمودار
+  مصرف روزانه (۷ / ۳۰ / ۹۰ روز)، لینک با دکمه کپی و QR، کانفیگ‌های تکی و دکمه
+  «افزودن به اپ» / دانلود برای v2rayNG، Hiddify، Streisand و V2Box. اپ‌های VPN
+  همان اشتراک قبلی را می‌گیرند؛ ‎?format=html‎ همیشه صفحه را باز می‌کند. در
+  تنظیمات: روشن/خاموش، نام برند، متن پایین صفحه، پوسته پیش‌فرض (نعنایی، طلایی،
+  زمردی)، زبان پیش‌فرض، اپ‌ها و لینک دانلود دلخواه؛ برای هر کاربر هم پوسته جدا.
+  همه فایل‌ها داخل برنامه است (بدون CDN).
 - **پنل وب**: انگلیسی (پیش‌فرض) و فارسی کامل راست‌به‌چپ، مناسب موبایل،
   پشتیبان‌گیری و بازگردانی در تنظیمات.
 - **امنیت**: رمز bcrypt، کوکی امن، محافظت CSRF، محدودیت تلاش ورود.

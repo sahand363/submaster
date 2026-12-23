@@ -1,0 +1,47 @@
+/* theme: gold | layout: compact | mode: dark | name: Gold | fa: طلایی */
+[data-theme=gold]{
+  color-scheme:dark;
+  --bg:#050403; --fx:url(themes/gold-silk.svg);
+  --shell:transparent; --shell-bd:transparent;
+  --card:linear-gradient(160deg,rgba(30,23,9,.62),rgba(8,7,5,.70)); --card-bd:rgba(245,197,66,.32); --card-blur:blur(10px);
+  --shadow:0 0 0 1px rgba(245,197,66,.06) inset,0 18px 50px rgba(0,0,0,.55);
+  --ink:#fbf7ec; --muted:#c9bfa6; --line:rgba(245,197,66,.22); --soft:rgba(255,215,110,.05); --field:rgba(0,0,0,.45);
+  --accent:#f5c542; --accent-2:#e0aa2a; --accent-soft:rgba(245,197,66,.12); --accent-ink:#1a1204;
+  --btn-dark:linear-gradient(180deg,#f7d46b,#c4931a); --btn-dark-ink:#1a1204;
+  --track:rgba(255,255,255,.12); --fill:linear-gradient(90deg,#b8860b,#f5c542 70%,#ffe39a);
+  --bar1:#ffe08a; --bar2:#b8860b; --logo1:#ffe08a; --logo2:#a8770a; --check:#1a1204; --ring1:#ffe08a; --ring2:#b8860b; --ring-track:rgba(245,197,66,.15);
+  --ok:#8ee07a; --ok-soft:rgba(142,224,122,.12); --bad:#ff7a6b; --bad-soft:rgba(255,122,107,.12); --warn:#ffb347; --warn-soft:rgba(255,179,71,.14);
+  --off:#a8a294; --off-soft:rgba(255,255,255,.08);
+  --tab-on:linear-gradient(180deg,#f9d872,#c99516); --tab-on-ink:#1a1204; --em:#8ee07a; --grid:rgba(245,197,66,.18); --qr-bg:#fff;
+  --radius:20px;
+}
+[data-theme=gold] body{background:#050403}
+[data-theme=gold] .card{background:var(--card)}
+[data-theme=gold] .tool{background:rgba(10,8,4,.7);border-color:rgba(245,197,66,.3)}
+[data-theme=gold] .brand-name{background:linear-gradient(180deg,#fff3c4,#f5c542 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-theme=gold] .crown{display:block;filter:drop-shadow(0 0 10px rgba(245,197,66,.45))}
+[data-theme=gold] .hero-logo{filter:drop-shadow(0 0 24px rgba(245,197,66,.35)) drop-shadow(0 6px 12px rgba(0,0,0,.6));margin-top:14%}
+[data-theme=gold] .hero-logo .logo-shield{stroke:#ffe9a8;stroke-width:1.2}
+[data-theme=gold] .logo-check{stroke-width:6}
+[data-theme=gold] .used-n{color:#fff}
+[data-theme=gold] .used-n small{color:#fff}
+[data-theme=gold] .bar{box-shadow:inset 0 0 0 1px rgba(245,197,66,.15)}
+[data-theme=gold] .bar i{box-shadow:0 0 14px rgba(245,197,66,.55)}
+[data-theme=gold] .pct{color:#f5c542}
+[data-theme=gold] .meta .i,[data-theme=gold] .side-item .i,[data-theme=gold] .card h2 .i{color:#f5c542}
+[data-theme=gold] .s-v{color:#fff}
+[data-theme=gold] .tabs{background:rgba(0,0,0,.35);border-color:rgba(245,197,66,.25)}
+[data-theme=gold] .tab{color:#e8dcc0}
+[data-theme=gold] .tab.on{background:var(--tab-on);color:var(--tab-on-ink);font-weight:700}
+[data-theme=gold] .bars .col{filter:drop-shadow(0 0 4px rgba(245,197,66,.45))}
+[data-theme=gold] .btn-dark{background:var(--btn-dark);font-weight:700}
+[data-theme=gold] .btn-dark.done{background:linear-gradient(180deg,#fff0bd,#e0aa2a)}
+[data-theme=gold] .btn-ghost{background:rgba(0,0,0,.35);border-color:rgba(245,197,66,.3)}
+[data-theme=gold] .btn-outline{color:#f5c542;border-color:#d9a520}
+[data-theme=gold] .tile{background:rgba(0,0,0,.3);border-color:rgba(245,197,66,.2)}
+[data-theme=gold] .t-ic{background:radial-gradient(circle at 30% 25%,rgba(255,224,138,.28),rgba(184,134,11,.12));color:#f5c542;box-shadow:inset 0 0 0 1px rgba(245,197,66,.35)}
+[data-theme=gold] .app-ic{background:linear-gradient(160deg,#f7d46b,#a8770a);color:#1a1204}
+[data-theme=gold] .count{color:#1a1204;background:#f5c542}
+[data-theme=gold] .qr-box{box-shadow:0 0 0 1px rgba(245,197,66,.5),0 0 22px rgba(245,197,66,.25)}
+[data-theme=gold] .foot .logo{opacity:1}
+[data-theme=gold] .modal-card{background:#0d0b07}

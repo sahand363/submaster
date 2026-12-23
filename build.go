@@ -126,19 +126,50 @@ func (a *App) handleSub(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tok := strings.TrimPrefix(r.URL.Path, a.cfg.SubPath)
-	if tok == r.URL.Path || tok == "" || strings.Contains(tok, "/") {
+	if tok == r.URL.Path || tok == "" {
 		http.NotFound(w, r)
 		return
 	}
 	st := a.store.Get()
+	dash := !st.Settings.Dash.Off
+	if strings.HasPrefix(tok, "_/") && dash {
+		a.serveDashAsset(w, r, strings.TrimPrefix(tok, "_/"))
+		return
+	}
+	if strings.Contains(tok, "/") {
+		http.NotFound(w, r)
+		return
+	}
 	var u *User
 	for _, x := range st.Users {
 		if len(x.Token) >= 16 && subtle.ConstantTimeCompare([]byte(x.Token), []byte(tok)) == 1 {
 			u = x
 		}
 	}
-	if u == nil || !u.Enabled {
+	if u == nil {
 		http.NotFound(w, r)
+		return
+	}
+	if dash && wantsDashboard(r) {
+		a.serveDash(w, r, st, u) // a disabled user sees "Disabled" and no links
+		return
+	}
+	if !u.Enabled {
+		http.NotFound(w, r)
+		return
+	}
+	if dash && r.URL.Query().Get("format") == "qr" {
+		text := a.subURLFor(st, u, r)
+		if i := r.URL.Query().Get("i"); i != "" {
+			cfgs, _ := a.BuildUser(st, u, nil)
+			n, err := strconv.Atoi(i)
+			if err != nil || n < 0 || n >= len(cfgs) {
+				http.NotFound(w, r)
+				return
+			}
+			text = cfgs[n].Link.String()
+		}
+		serveQR(w, r, text)
 		return
 	}
 	a.touchUser(u.ID)
@@ -157,6 +188,7 @@ func (a *App) handleSub(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Disposition", `attachment; filename="`+asciiName(title)+`"`)
 	if info := a.userInfoFor(u, used); info != nil {
 		h.Set("Subscription-Userinfo", info.String())
+		a.recordUsage(u, used, info)
 	}
 	if r.URL.Query().Get("format") != "plain" {
 		body = base64.StdEncoding.EncodeToString([]byte(body))

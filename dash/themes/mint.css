@@ -1,0 +1,40 @@
+/* theme: mint | layout: stacked | mode: both | name: Mint | fa: نعنایی */
+[data-theme=mint]{
+  --bg:#f3f7f5;
+  --fx:radial-gradient(60% 45% at 100% 0%,rgba(22,185,129,.22),transparent 70%),radial-gradient(55% 40% at 0% 100%,rgba(22,185,129,.18),transparent 70%),radial-gradient(40% 30% at 15% 0%,rgba(178,240,214,.35),transparent 70%);
+  --shell:rgba(255,255,255,.62); --shell-bd:rgba(255,255,255,.9); --card:rgba(255,255,255,.92); --card-bd:#e6ece9; --card-blur:blur(14px);
+  --shadow:0 1px 2px rgba(16,40,30,.04),0 10px 30px rgba(16,40,30,.05);
+  --ink:#0f1a2a; --muted:#5b6474; --line:#e4e9e7; --soft:#f7f9f8; --field:#f2f4f3;
+  --accent:#16b981; --accent-2:#10a36f; --accent-soft:#e2f6ed; --btn-dark:#0b3b2c; --btn-dark-ink:#fff;
+  --track:#e4e8e7; --fill:linear-gradient(90deg,#10a36f,#1fcf8f); --bar1:#22d391; --bar2:#0fa06c; --logo1:#1fcf8f; --logo2:#0d8f60; --check:#fff;
+  --tab-on:#13a974; --em:#10a36f; --grid:#d5dcd9;
+}
+[data-theme=mint][data-mode=dark]{
+  --bg:#0c1311;
+  --fx:radial-gradient(60% 45% at 100% 0%,rgba(22,185,129,.18),transparent 70%),radial-gradient(55% 40% at 0% 100%,rgba(22,185,129,.12),transparent 70%);
+  --shell:rgba(20,30,27,.55); --shell-bd:rgba(255,255,255,.06); --card:rgba(22,33,29,.9); --card-bd:#22322c;
+  --shadow:0 10px 30px rgba(0,0,0,.25);
+  --ink:#e8f1ed; --muted:#93a39c; --line:#22322c; --soft:#18251f; --field:#121c18;
+  --accent:#2ad49a; --accent-2:#2ad49a; --accent-soft:#16352a; --btn-dark:#1fbf87; --btn-dark-ink:#04140e;
+  --track:#22322c; --tab-on:#1fbf87; --tab-on-ink:#04140e; --em:#2ad49a; --grid:#2a3a34;
+  --ok-soft:#133a2b; --bad-soft:#3a1719; --warn-soft:#3a2a10; --off-soft:#252b33;
+}
+@media (prefers-color-scheme:dark){
+  [data-theme=mint]:not([data-mode=light]){
+    --bg:#0c1311;
+    --fx:radial-gradient(60% 45% at 100% 0%,rgba(22,185,129,.18),transparent 70%),radial-gradient(55% 40% at 0% 100%,rgba(22,185,129,.12),transparent 70%);
+    --shell:rgba(20,30,27,.55); --shell-bd:rgba(255,255,255,.06); --card:rgba(22,33,29,.9); --card-bd:#22322c;
+    --shadow:0 10px 30px rgba(0,0,0,.25);
+    --ink:#e8f1ed; --muted:#93a39c; --line:#22322c; --soft:#18251f; --field:#121c18;
+    --accent:#2ad49a; --accent-2:#2ad49a; --accent-soft:#16352a; --btn-dark:#1fbf87; --btn-dark-ink:#04140e;
+    --track:#22322c; --tab-on:#1fbf87; --tab-on-ink:#04140e; --em:#2ad49a; --grid:#2a3a34;
+    --ok-soft:#133a2b; --bad-soft:#3a1719; --warn-soft:#3a2a10; --off-soft:#252b33;
+  }
+}
+/* two soft mint shapes in the corners, as in the design */
+[data-theme=mint] .fx1{width:46vw;height:46vw;max-width:620px;max-height:620px;top:-14vw;right:-12vw;border-radius:42% 58% 63% 37%/45% 40% 60% 55%;
+  background:linear-gradient(160deg,rgba(140,236,196,.55),rgba(22,185,129,.08));transform:rotate(-18deg)}
+[data-theme=mint] .fx2{width:40vw;height:40vw;max-width:540px;max-height:540px;bottom:-16vw;left:-10vw;border-radius:58% 42% 40% 60%/50% 60% 40% 50%;
+  background:linear-gradient(20deg,rgba(22,185,129,.30),rgba(170,240,210,.10))}
+[data-theme=mint][data-mode=dark] .fx1,[data-theme=mint][data-mode=dark] .fx2{opacity:.25}
+@media (prefers-color-scheme:dark){[data-theme=mint]:not([data-mode=light]) .fx1,[data-theme=mint]:not([data-mode=light]) .fx2{opacity:.25}}
