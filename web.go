@@ -442,6 +442,15 @@ func (a *App) apiSourceSave(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 400, err.Error())
 		return
 	}
+	// "new configs" choice: selectMode from this panel, includeNew from a
+	// panel page still cached from v0.3.0
+	if in.SelectMode != selectAll && in.SelectMode != selectOnly {
+		in.SelectMode = selectOnly
+		if in.IncludeNew {
+			in.SelectMode = selectAll
+		}
+	}
+	in.IncludeNew = in.SelectMode == selectAll
 	id := in.ID
 	created := false
 	err = a.store.Update(func(st *State) error {
@@ -451,13 +460,16 @@ func (a *App) apiSourceSave(w http.ResponseWriter, r *http.Request) {
 			st.Sources = append(st.Sources, &in)
 			return nil
 		}
+		// an edit changes the source's settings only: the config choices
+		// (in.Configs, never sent by the panel) are not touched
 		s := st.Source(id)
 		if s == nil {
 			return errors.New("no such source")
 		}
 		urlChanged := s.URL != in.URL
 		s.Name, s.Flag, s.URL, s.Enabled, s.UserAgent = in.Name, strings.TrimSpace(in.Flag), in.URL, in.Enabled, strings.TrimSpace(in.UserAgent)
-		s.Interval, s.Proxy, s.Insecure, s.IncludeNew = in.Interval, strings.TrimSpace(in.Proxy), in.Insecure, in.IncludeNew
+		s.Interval, s.Proxy, s.Insecure = in.Interval, strings.TrimSpace(in.Proxy), in.Insecure
+		s.SelectMode, s.IncludeNew = in.SelectMode, in.IncludeNew
 		s.Prefix, s.PrefixText, s.Override = in.Prefix, in.PrefixText, in.Override
 		s.NameMode, s.Naming, s.Country, s.CountryFallback, s.HideInfo = in.NameMode, in.Naming, in.Country, in.CountryFallback, in.HideInfo
 		created = urlChanged
@@ -537,44 +549,82 @@ func (a *App) apiSourceRefresh(w http.ResponseWriter, r *http.Request) {
 	jsonOK(w, res)
 }
 
+// apiConfigsInclude turns configs on or off, all in one request:
+//
+//	{source, ids:[…], include}   these configs
+//	{source, all:true, include}  every config of the source; "Select none"
+//	                             also stops new configs being added (mode
+//	                             "only"), "Select all" adds them again ("all")
+//	{source, mode:"all"|"only"}  only the source's "new configs" choice
+//
+// IDs the source no longer has (the list was open while the source
+// changed) are skipped and counted in "stale", never stored as new configs.
 func (a *App) apiConfigsInclude(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Source  string   `json:"source"`
 		IDs     []string `json:"ids"`
 		All     bool     `json:"all"`
 		Include bool     `json:"include"`
+		Mode    string   `json:"mode"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		jsonErr(w, 400, err.Error())
 		return
 	}
-	ids := in.IDs
-	if in.All {
-		ids = nil
-		for _, c := range a.rtSnap(in.Source).Configs {
-			ids = append(ids, c.ID)
-		}
+	if in.Mode != "" && in.Mode != selectAll && in.Mode != selectOnly {
+		jsonErr(w, 400, "mode must be all or only")
+		return
 	}
+	live := map[string]bool{}
+	for _, c := range a.rtSnap(in.Source).Configs {
+		live[c.ID] = true
+	}
+	stale := 0
+	mode := ""
 	err := a.store.Update(func(st *State) error {
 		s := st.Source(in.Source)
 		if s == nil {
 			return errors.New("no such source")
 		}
-		for _, id := range ids {
-			set := s.Configs[id]
-			if set == nil {
-				set = &ConfigSet{Seen: nowUnix()}
-				s.Configs[id] = set
+		if in.All {
+			for id := range live {
+				if s.Configs[id] == nil {
+					s.Configs[id] = &ConfigSet{Seen: nowUnix()}
+				}
 			}
-			set.Include = in.Include
+			for _, set := range s.Configs { // also the ones not in the last fetch
+				set.Include = in.Include
+			}
+			s.SelectMode = selectOnly
+			if in.Include {
+				s.SelectMode = selectAll
+			}
+		} else {
+			for _, id := range in.IDs {
+				set := s.Configs[id]
+				if set == nil {
+					if !live[id] {
+						stale++
+						continue
+					}
+					set = &ConfigSet{Seen: nowUnix()}
+					s.Configs[id] = set
+				}
+				set.Include = in.Include
+			}
 		}
+		if in.Mode != "" {
+			s.SelectMode = in.Mode
+		}
+		s.IncludeNew = s.SelectMode == selectAll
+		mode = s.SelectMode
 		return nil
 	})
 	if err != nil {
 		jsonErr(w, 400, err.Error())
 		return
 	}
-	jsonOK(w, map[string]any{"ok": true})
+	jsonOK(w, map[string]any{"ok": true, "selectMode": mode, "stale": stale})
 }
 
 func (a *App) apiConfigOverride(w http.ResponseWriter, r *http.Request) {
@@ -599,15 +649,24 @@ func (a *App) apiConfigOverride(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 400, "unknown country code")
 		return
 	}
+	isLive := false
+	for _, c := range a.rtSnap(in.Source).Configs {
+		isLive = isLive || c.ID == in.ID
+	}
 	err = a.store.Update(func(st *State) error {
 		s := st.Source(in.Source)
 		if s == nil {
 			return errors.New("no such source")
 		}
 		set := s.Configs[in.ID]
-		if set == nil {
-			set = &ConfigSet{Include: s.IncludeNew, Seen: nowUnix()}
+		if set == nil && isLive {
+			set = &ConfigSet{Include: s.SelectMode == selectAll, Seen: nowUnix()}
 			s.Configs[in.ID] = set
+		}
+		if set == nil {
+			// the list was open while the source changed: never make an
+			// unknown (and so, before v0.3.1, included) config here
+			return errors.New("this config is no longer in the source; reload the list")
 		}
 		set.Override, set.Remark, set.Country = ov, strings.TrimSpace(in.Remark), cc
 		return nil

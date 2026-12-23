@@ -22,7 +22,7 @@ The installer asks nothing. It downloads the release binary
 `submaster.service`, picks a free random panel port, a separate free random
 subscription port, two secret paths and a random login, prints them, and
 opens the SSH menu. Running it again updates the binary and keeps every
-setting. A given version: `bash <(curl -fsSL …/install.sh) v0.3.0`.
+setting. A given version: `bash <(curl -fsSL …/install.sh) v0.3.1`.
 
 ## SSH menu
 
@@ -61,12 +61,16 @@ stopped. Certificates it issued are renewed automatically.
   disk; when a fetch fails the cache keeps being served and the panel shows
   the error and the last success time. "Refresh now" button.
 - **Configs**: per source, every config with name, protocol, transport,
-  address:port. Include per config or select all / none. Configs keep a
-  stable ID across refreshes (protocol + credential + server + port +
-  transport path; the remark is ignored because panels put the remaining
-  traffic in it), and when only a config's port or path changes upstream its
-  choices move with it. New configs follow the source's "include new
-  automatically" switch.
+  address:port. Include per config or select all / none. Each source has a
+  **"New configs"** choice (in the source form and next to the configs
+  list): *add automatically* (every config except the ones you turn off) or
+  *don't add* (only the configs you pick). "Select none" switches the source
+  to *don't add*, "Select all" back to *add automatically*. Configs keep a
+  stable ID across refreshes and their choices (on/off, own name, country,
+  override) follow them when the upstream link changes: matched by the same
+  server, then protocol + credential + address + port + transport, then the
+  same credential with a moved port or a rotated address, then the place in
+  the feed, then the name without numbers (see `identity.go`).
 - **Address override**: per source and per config (the config wins):
   address, port, SNI, Host, plus a name override and a "flag + source name"
   prefix. vmess is rewritten inside its base64 JSON; URL links only get
@@ -127,6 +131,21 @@ searchable country picker; "show info lines" (the panel's fake
 subscriptions). A name typed for one config always wins. **No template =
 exactly the v0.1.0 names**; nothing in `data.json` is rewritten on update.
 
+## v0.3.1: selections that stay
+
+Free / public subscriptions (Cloudflare-worker feeds and the like) change
+their links on every fetch: a new clean IP, a random path, a remark with a
+counter, a new order. Up to v0.3.0 a config's ID came from its address,
+port and path, so each such fetch made "new" configs, and new configs were
+included by default: after you turned everything off and picked 3–4, the
+next refresh brought all of them back. v0.3.1 matches every fetch to the
+configs SubMaster already knows (by server, fingerprint, rotated address,
+place in the feed) so they keep their IDs and choices, and adds the "New
+configs: don't add" choice. Data from v0.3.0 is read as it is (IDs, picks,
+names, overrides stay); `includeNew` becomes the new choice. If a source
+already had everything switched on again by the old behaviour, press
+"Select none" once and pick your configs: from then on they stay.
+
 ## User dashboard (v0.3.0)
 
 A user who opens their subscription link **in a browser** gets a page
@@ -166,7 +185,7 @@ CDN).
 
 ```bash
 go vet ./... && go test ./...
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.3.0" -o submaster .
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.3.1" -o submaster .
 ```
 
 Releases: push a tag `vX.Y.Z`; GitHub Actions builds
@@ -202,9 +221,19 @@ bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/ins
   ۱۰ دقیقه)، پروکسی اختیاری برای دریافت (اگر سرور ایران مستقیم به پنل خارج
   نمی‌رسد)، پذیرش گواهی نامعتبر. اگر دریافت خطا بدهد آخرین نسخه سالم ارائه
   می‌شود و خطا و زمان آخرین موفقیت در پنل دیده می‌شود. دکمه «بروزرسانی الان».
-- **کانفیگ‌ها**: انتخاب تکی یا همه؛ شناسه پایدار (با عوض شدن ریمارک یا حجم
-  باقی‌مانده، انتخاب‌ها از بین نمی‌رود)؛ کانفیگ‌های جدید طبق تنظیم منبع خودکار
-  انتخاب می‌شوند یا نه.
+- **کانفیگ‌ها**: انتخاب تکی یا همه؛ برای هر منبع تنظیم **«کانفیگ‌های جدید این
+  منبع»** (در فرم منبع و بالای فهرست کانفیگ‌ها): *خودکار اضافه شوند* (همه به‌جز
+  آن‌هایی که خاموش می‌کنید) یا *اضافه نشوند* (فقط کانفیگ‌هایی که خودتان انتخاب
+  می‌کنید). «هیچ‌کدام» منبع را روی *اضافه نشوند* می‌گذارد و «انتخاب همه» روی
+  *خودکار*. شناسه هر کانفیگ پایدار است و انتخاب، نام دستی، کشور و تغییر آدرسش با
+  عوض شدن لینک در منبع (ریمارک، حجم، IP تمیز چرخشی، path، پورت یا ترتیب) همراهش
+  می‌ماند.
+- **نسخه 0.3.1**: در اشتراک‌های رایگان / عمومی (مثل ورکرهای کلادفلر) که لینک‌ها
+  در هر دریافت عوض می‌شوند، بعد از هر بروزرسانی همه کانفیگ‌ها دوباره انتخاب
+  می‌شدند؛ چون شناسه از آدرس و پورت و path ساخته می‌شد و کانفیگ «جدید» به‌طور
+  پیش‌فرض انتخاب می‌شد. این درست شد. داده‌های نسخه 0.3.0 بدون تغییر خوانده
+  می‌شوند؛ اگر منبعی همین حالا همه‌اش روشن شده، یک بار «هیچ‌کدام» را بزنید و
+  کانفیگ‌هایتان را انتخاب کنید؛ از آن به بعد می‌مانند.
 - **تغییر آدرس**: برای کل منبع و برای هر کانفیگ: آدرس، پورت، SNI، Host، نام و
   پیشوند «پرچم + نام منبع». در vmess داخل JSON تغییر می‌کند و در بقیه فقط
   host/port عوض می‌شود و همه پارامترها دست‌نخورده می‌مانند؛ SNI و Host قبلی حفظ

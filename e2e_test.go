@@ -257,6 +257,13 @@ func TestEndToEnd(t *testing.T) {
 	}
 	p.call("POST", "api/configs/override", map[string]any{"source": idA, "id": trojanID, "remark": "TJ", "override": map[string]any{"port": 9443, "address": "ir2.example.ir"}}, nil)
 	p.call("POST", "api/configs/include", map[string]any{"source": idB, "ids": []string{hy2ID}, "include": true}, nil)
+	// v0.3.1: includeNew from the form became the source's "new configs" choice
+	var mA, mB struct{ Source Source }
+	p.call("GET", "api/configs?source="+idA, nil, &mA)
+	p.call("GET", "api/configs?source="+idB, nil, &mB)
+	if mA.Source.SelectMode != selectAll || mB.Source.SelectMode != selectOnly {
+		t.Fatalf("select modes: A=%q B=%q", mA.Source.SelectMode, mB.Source.SelectMode)
+	}
 
 	// users
 	var u1, u2 struct{ ID string }

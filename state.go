@@ -70,19 +70,30 @@ type ConfigSet struct {
 	Alt      string   `json:"alt,omitempty"`     // AltKey hash, to follow a moved port/path
 	Seen     int64    `json:"seen,omitempty"`    // last time it was in the source
 	Country  string   `json:"country,omitempty"` // country code set by hand (wins over detection)
+	// how the next fetch finds this config again when its link changed
+	// (v0.3.1, see identity.go); Key "" = the config's ID is its strict key
+	Key  string `json:"key,omitempty"`
+	FP   string `json:"fp,omitempty"`
+	Ep   string `json:"ep,omitempty"`
+	Slot string `json:"slot,omitempty"`
+	Rm   string `json:"rm,omitempty"`
+	Pos  int    `json:"pos,omitempty"` // place in the last fetch (1-based)
 }
 
 type Source struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	Flag       string   `json:"flag,omitempty"` // emoji or 2-letter country code
-	URL        string   `json:"url"`
-	Enabled    bool     `json:"enabled"`
-	UserAgent  string   `json:"userAgent,omitempty"`
-	Interval   int      `json:"interval"` // minutes
-	Proxy      string   `json:"proxy,omitempty"`
-	Insecure   bool     `json:"insecure,omitempty"` // accept any TLS certificate from the source
-	IncludeNew bool     `json:"includeNew"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Flag       string `json:"flag,omitempty"` // emoji or 2-letter country code
+	URL        string `json:"url"`
+	Enabled    bool   `json:"enabled"`
+	UserAgent  string `json:"userAgent,omitempty"`
+	Interval   int    `json:"interval"` // minutes
+	Proxy      string `json:"proxy,omitempty"`
+	Insecure   bool   `json:"insecure,omitempty"` // accept any TLS certificate from the source
+	IncludeNew bool   `json:"includeNew"`         // kept in step with SelectMode for older panels and backups
+	// SelectMode (v0.3.1): "all" = every config except the ones turned off,
+	// new ones are added; "only" = only the configs picked, new ones are not
+	SelectMode string   `json:"selectMode,omitempty"`
 	Prefix     bool     `json:"prefix"`               // put "flag name" before every remark
 	PrefixText string   `json:"prefixText,omitempty"` // own prefix instead of "flag name"
 	Override   Override `json:"override,omitempty"`
@@ -168,6 +179,13 @@ func (s *State) normalize() {
 		if x.Interval <= 0 {
 			x.Interval = 10
 		}
+		if x.SelectMode != selectAll && x.SelectMode != selectOnly { // data from v0.3.0 and older
+			x.SelectMode = selectOnly
+			if x.IncludeNew {
+				x.SelectMode = selectAll
+			}
+		}
+		x.IncludeNew = x.SelectMode == selectAll
 		if x.NameMode != nameModeOwn && x.NameMode != nameModeOriginal {
 			x.NameMode = nameModeDefault
 		}

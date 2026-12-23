@@ -104,6 +104,21 @@ Object.assign(T.fa, {
   dashPick: 'کاربر بتواند پوسته را در صفحه عوض کند', dashApps: 'اپ‌های صفحه', dashAppUrl: 'لینک دانلود دلخواه (خالی = رسمی)', themeUser: 'پوسته داشبورد',
   themeDefault: 'پیش‌فرض (تنظیمات)', openDash: 'داشبورد'
 });
+// v0.3.1: which configs of a source go into the merged subscriptions
+Object.assign(T.en, {
+  newCfg: 'New configs from this source', newAll: 'Add automatically (all except the ones I turn off)', newOnly: 'Don\'t add (only the configs I pick)',
+  newCfgHint: 'Free / public feeds change their links often. With "only the configs I pick", changed or new links never come back on by themselves.',
+  noneToast: 'All off. New configs from this source will not be added until you pick them.', allToast: 'All on. New configs from this source will be added automatically.',
+  staleToast: 'The source changed while the list was open; the list was reloaded.', modeHint: 'Most configs are off, but new ones are still added automatically.', modeSwitch: 'Only the ones I pick'
+});
+Object.assign(T.fa, {
+  newCfg: 'کانفیگ‌های جدید این منبع', newAll: 'خودکار اضافه شوند (همه به‌جز آن‌هایی که خاموش می‌کنم)', newOnly: 'اضافه نشوند (فقط کانفیگ‌هایی که خودم انتخاب می‌کنم)',
+  newCfgHint: 'لینک‌های اشتراک رایگان / عمومی زیاد عوض می‌شوند. با «فقط کانفیگ‌هایی که خودم انتخاب می‌کنم» کانفیگ‌های تغییرکرده یا جدید خودبه‌خود انتخاب نمی‌شوند.',
+  noneToast: 'همه خاموش شد. کانفیگ‌های جدید این منبع تا وقتی خودتان انتخاب نکنید اضافه نمی‌شوند.', allToast: 'همه روشن شد. کانفیگ‌های جدید این منبع خودکار اضافه می‌شوند.',
+  staleToast: 'منبع در این فاصله تغییر کرد؛ فهرست دوباره بارگذاری شد.', modeHint: 'بیشتر کانفیگ‌ها خاموش‌اند، ولی کانفیگ‌های جدید هنوز خودکار اضافه می‌شوند.', modeSwitch: 'فقط انتخاب‌شده‌ها'
+});
+const modeOf = s => s && (s.selectMode === 'only' || (!s.selectMode && s.includeNew === false)) ? 'only' : 'all';
+const modeSelect = (name, mode, id = '') => `<select name="${name}"${id ? ` id="${id}"` : ''}><option value="all"${mode !== 'only' ? ' selected' : ''}>${t('newAll')}</option><option value="only"${mode === 'only' ? ' selected' : ''}>${t('newOnly')}</option></select>`;
 const LANGS = [['en', 'English', 'English', false], ['fa', 'فارسی', 'Persian', true]];
 let lang = localStorage.getItem('submaster-lang') || 'en';
 if (!T[lang]) lang = 'en';
@@ -293,7 +308,7 @@ const chk = (name, on, label) => `<label class="pitem sm-chk"><input type="check
 
 async function sourceForm(s) {
   await ensureCountries();
-  const n = !s; s = s || { enabled: true, interval: 10, includeNew: true, prefix: false };
+  const n = !s; s = s || { enabled: true, interval: 10, includeNew: true, selectMode: 'all', prefix: false };
   const own = s.naming || {};
   const m = modal(`<h3>${n ? t('addSource') : t('edit') + ' · ' + srcName(s)}</h3>
     <form id="sf">
@@ -307,9 +322,10 @@ async function sourceForm(s) {
         <label><span>${t('userAgent')}</span><input name="userAgent" dir="ltr" value="${esc(s.userAgent || '')}"></label>
         <label><span>${t('proxy')}</span><input name="proxy" dir="ltr" placeholder="${esc(t('proxyPh'))}" value="${esc(s.proxy || '')}"></label>
       </div>
+      <label><span>${t('newCfg')}</span>${modeSelect('selectMode', modeOf(s))}</label>
+      <p class="muted small">${t('newCfgHint')}</p>
       <div class="stack sm-checks">
         ${chk('enabled', s.enabled, t('enabled'))}
-        ${chk('includeNew', s.includeNew, t('includeNew'))}
         ${chk('insecure', s.insecure, t('insecure'))}
       </div>
       <h4 class="sm-h4">${t('srcNaming')}</h4>
@@ -344,7 +360,7 @@ async function sourceForm(s) {
   const read = () => {
     const f = new FormData(form);
     return { id: s.id || '', name: f.get('name'), flag: f.get('flag'), url: f.get('url').trim(), interval: +f.get('interval') || 10, userAgent: f.get('userAgent'), proxy: f.get('proxy'),
-      prefixText: f.get('prefixText'), enabled: !!f.get('enabled'), includeNew: !!f.get('includeNew'), prefix: !!f.get('prefix'), insecure: !!f.get('insecure'), override: readOv(f, 'ov_'),
+      prefixText: f.get('prefixText'), enabled: !!f.get('enabled'), selectMode: f.get('selectMode') === 'only' ? 'only' : 'all', includeNew: f.get('selectMode') !== 'only', prefix: !!f.get('prefix'), insecure: !!f.get('insecure'), override: readOv(f, 'ov_'),
       nameMode: f.get('nameMode') || '', naming: f.get('ownTemplate') ? { ...own, template: f.get('ownTemplate') } : null, country: f.get('country') || '',
       countryFallback: !!f.get('countryFallback'), hideInfo: !f.get('showInfo') };
   };
@@ -445,6 +461,9 @@ function renderConfigs() {
   if (!CF) return;
   const st = CF.status, q = $('#cfgSearch').value.trim().toLowerCase();
   $('#cfgInfo').innerHTML = `${st.included}/${st.count} ${t('included')} · ${t('lastOK')}: ${st.lastOK ? ago(st.lastOK) : t('never')}${st.lastErr ? ` · <span class="sm-bad">${esc(st.lastErr)}</span>` : ''}`;
+  const mode = modeOf(CF.source);
+  $('#cfgMode').innerHTML = `<label class="sm-modepick"><span>${t('newCfg')}</span>${modeSelect('cfgMode', mode, 'cfgModeSel')}</label>`
+    + (mode === 'all' && st.count > 4 && st.included * 2 < st.count ? `<div class="sm-modehint">${t('modeHint')} <button class="btn small" id="cfgModeOnly">${t('modeSwitch')}</button></div>` : '');
   const list = CF.configs.filter(c => !q || [c.remark, c.host, c.proto, c.outRemark, c.outHost].join(' ').toLowerCase().includes(q));
   if (!list.length) { $('#cfgList').innerHTML = `<div class="card empty">${t('noConfigs')}</div>`; return; }
   $('#cfgList').innerHTML = list.map(c => {
@@ -461,12 +480,21 @@ function renderConfigs() {
 }
 $('#cfgList').addEventListener('change', async e => {
   const id = e.target.dataset.inc; if (!id) return;
-  try { await api('configs/include', { body: { source: cfgSrc, ids: [id], include: e.target.checked } }); } catch (er) { fail(er); }
+  try { const r = await api('configs/include', { body: { source: cfgSrc, ids: [id], include: e.target.checked } }); if (r.stale) toast(t('staleToast'), 4000); } catch (er) { fail(er); }
   await loadConfigs(); load();
 });
+async function setMode(mode) {
+  try { await api('configs/include', { body: { source: cfgSrc, mode } }); toast(t('saved')); } catch (er) { fail(er); }
+  await loadConfigs(); load();
+}
+$('#cfgMode').addEventListener('change', e => { if (e.target.id === 'cfgModeSel') setMode(e.target.value); });
+$('#cfgMode').addEventListener('click', e => { if (e.target.id === 'cfgModeOnly') setMode('only'); });
 $('#cfgList').addEventListener('click', e => { const b = e.target.closest('[data-cedit]'); if (b) cfgForm(CF.configs.find(c => c.id === b.dataset.cedit)); });
+// one request for every config of the source (not only the ones the search
+// shows); it also sets the source's "new configs" choice
 async function setAll(include) {
-  try { await api('configs/include', { body: { source: cfgSrc, all: true, include } }); } catch (er) { fail(er); }
+  if (!cfgSrc) return;
+  try { await api('configs/include', { body: { source: cfgSrc, all: true, include } }); toast(t(include ? 'allToast' : 'noneToast'), 4500); } catch (er) { fail(er); }
   await loadConfigs(); load();
 }
 $('#cfgAll').onclick = () => setAll(true);

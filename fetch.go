@@ -102,11 +102,18 @@ func (a *App) loadCaches() {
 		if json.Unmarshal(b, &c) != nil {
 			continue
 		}
+		var cfgs []*Config
+		if lines, err := DecodeSub([]byte(c.Body)); err == nil {
+			cfgs = ParseConfigs(lines)
+			if err := a.reconcile(s.ID, cfgs, false); err != nil {
+				log.Printf("source %s: %v", s.ID, err)
+			}
+		}
 		r := a.rtGet(s.ID)
 		a.rtMu.Lock()
 		r.LastTry, r.LastErr, r.LastOK, r.Title = c.LastTry, c.LastErr, c.FetchedAt, c.Title
-		if lines, err := DecodeSub([]byte(c.Body)); err == nil {
-			r.Configs = ParseConfigs(lines)
+		if cfgs != nil {
+			r.Configs = cfgs
 		}
 		if u, ok := ParseUserInfo(c.UserInfo); ok {
 			r.Info = &u
@@ -216,6 +223,11 @@ func (a *App) Refresh(id string) error {
 		log.Printf("source %s (%s): %v", s.Name, id, err)
 		return err
 	}
+	a.rtMu.Unlock()
+	// stable IDs first, so the panel and the users' links never see the
+	// fetch with IDs the stored choices do not know
+	rerr := a.reconcile(id, cfgs, true)
+	a.rtMu.Lock()
 	r.LastErr, r.LastOK, r.Configs, r.Title = "", now, cfgs, decodeTitle(res.title)
 	r.Info = nil
 	if u, ok := ParseUserInfo(res.userInfo); ok {
@@ -224,7 +236,7 @@ func (a *App) Refresh(id string) error {
 	a.rtMu.Unlock()
 	cf = cacheFile{FetchedAt: now, Body: string(res.body), UserInfo: res.userInfo, Title: r.Title, LastTry: now}
 	a.saveCache(id, cf)
-	return a.reconcile(id, cfgs)
+	return rerr
 }
 
 func shortErr(err error) string {
@@ -252,54 +264,34 @@ func (a *App) saveCache(id string, c cacheFile) {
 	}
 }
 
-// reconcile records the configs a fetch found: new ones get the source's
-// default (include or not), and a config whose port or path changed
-// upstream keeps its choices when its looser key (protocol + credential +
-// server) still matches exactly one config that disappeared.
-func (a *App) reconcile(id string, cfgs []*Config) error {
+// reconcile records the configs a fetch found and gives each one its
+// stable ID (assignIDs): a config whose link changed upstream keeps its
+// choices, and new ones get the source's "new configs" choice. The IDs are
+// written into cfgs, so call it before cfgs go into the runtime.
+func (a *App) reconcile(id string, cfgs []*Config, fetched bool) error {
 	now := nowUnix()
-	return a.store.Update(func(st *State) error {
+	tmp := make([]*Config, len(cfgs))
+	err := a.store.Update(func(st *State) error {
 		s := st.Source(id)
 		if s == nil {
 			return nil
 		}
-		present := map[string]bool{}
-		for _, c := range cfgs {
-			present[c.ID] = true
+		for i, c := range cfgs { // an Update may fail: work on copies
+			x := *c
+			tmp[i] = &x
 		}
-		// sets that vanished, by looser key
-		gone := map[string][]string{}
-		for cid, set := range s.Configs {
-			if !present[cid] && set.Alt != "" {
-				gone[set.Alt] = append(gone[set.Alt], cid)
-			}
-		}
-		for _, c := range cfgs {
-			alt := ""
-			if k := c.Link.AltKey(); k != "" {
-				alt = hashID(k)
-			}
-			set := s.Configs[c.ID]
-			if set == nil {
-				if old := gone[alt]; alt != "" && len(old) == 1 {
-					set = s.Configs[old[0]]
-					delete(s.Configs, old[0])
-					delete(gone, alt)
-				} else {
-					set = &ConfigSet{Include: s.IncludeNew}
-				}
-				s.Configs[c.ID] = set
-			}
-			set.Alt, set.Seen = alt, now
-		}
-		// forget configs that have been gone for 30 days
-		for cid, set := range s.Configs {
-			if !present[cid] && set.Seen > 0 && now-set.Seen > 30*86400 {
-				delete(s.Configs, cid)
-			}
-		}
+		assignIDs(s, tmp, now, fetched)
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	for i, c := range cfgs {
+		if tmp[i] != nil {
+			c.ID = tmp[i].ID
+		}
+	}
+	return nil
 }
 
 // fetchLoop refreshes every enabled source on its own interval.
