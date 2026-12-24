@@ -42,7 +42,10 @@ type App struct {
 	seenMu sync.Mutex
 	seen   map[string]time.Time
 
-	usage *UsageStore
+	usage    *UsageStore
+	nodes    *nodeHub
+	nsync    nodeSync
+	nodeErrs map[string]string // "<user>/<node>" -> last error (nsync.mu)
 }
 
 func NewApp(dir string) (*App, error) {
@@ -52,7 +55,7 @@ func NewApp(dir string) (*App, error) {
 	}
 	c := LoadPanelConfig(dir)
 	a := &App{dir: dir, cfg: c, store: st, sessions: map[string]time.Time{}, fails: map[string][]time.Time{},
-		rt: map[string]*srcRT{}, seen: map[string]time.Time{}, usage: OpenUsage(dir)}
+		rt: map[string]*srcRT{}, seen: map[string]time.Time{}, usage: OpenUsage(dir), nodes: newNodeHub(), nsync: nodeSync{kick: make(chan struct{}, 1), busy: map[string]bool{}}}
 	a.tls = c.CertFile != "" && c.KeyFile != ""
 	return a, nil
 }
@@ -253,6 +256,13 @@ func (a *App) Routes() http.Handler {
 	mux.HandleFunc(b+"api/naming", a.api(a.apiNaming))
 	mux.HandleFunc(b+"api/naming/preview", a.api(a.apiNamingPreview))
 	mux.HandleFunc(b+"api/dash", a.api(a.apiDash))
+	mux.HandleFunc(b+"api/nodes", a.api(a.apiNodes))
+	mux.HandleFunc(b+"api/node/add", a.api(a.apiNodeAdd))
+	mux.HandleFunc(b+"api/node/save", a.api(a.apiNodeSave))
+	mux.HandleFunc(b+"api/node/code", a.api(a.apiNodeCode))
+	mux.HandleFunc(b+"api/node/delete", a.api(a.apiNodeDelete))
+	mux.HandleFunc(b+"api/node/test", a.api(a.apiNodeTest))
+	mux.HandleFunc(b+"api/node/remove", a.api(a.apiNodeRemoveClient))
 	mux.HandleFunc(b, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == b || r.URL.Path == b+"index.html" {
 			w.Header().Set("Cache-Control", "no-store")
@@ -267,7 +277,7 @@ func (a *App) Routes() http.Handler {
 	sharedSub := a.subPort() == a.cfg.Port
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if sharedSub && strings.HasPrefix(r.URL.Path, a.cfg.SubPath) && a.cfg.SubPath != b {
-			a.handleSub(w, r)
+			a.subOrNode(w, r)
 			return
 		}
 		if !strings.HasPrefix(r.URL.Path, strings.TrimSuffix(b, "/")) {
@@ -290,8 +300,17 @@ func (a *App) SubRoutes() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		a.handleSub(w, r)
+		a.subOrNode(w, r)
 	})
+}
+
+// subOrNode: the subscription path also holds the nodes' poll address.
+func (a *App) subOrNode(w http.ResponseWriter, r *http.Request) {
+	if a.isNodePath(r.URL.Path) {
+		a.handleNodePoll(w, r)
+		return
+	}
+	a.handleSub(w, r)
 }
 
 // ---------- API ----------
@@ -327,8 +346,11 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 	}
 	type userOut struct {
 		*User
-		URL   string `json:"url"`
-		Count int    `json:"count"`
+		URL       string            `json:"url"`
+		Count     int               `json:"count"`
+		Used      int64             `json:"used"`      // on nodes (v0.5.0)
+		NodeState string            `json:"nodeState"` // "" active, off, expired, traffic
+		NodeErrs  map[string]string `json:"nodeErrs,omitempty"`
 	}
 	srcs := []srcOut{}
 	for _, s := range st.Sources {
@@ -339,13 +361,15 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 	nums := a.numbers(st)
 	for _, u := range st.Users {
 		cfgs, _ := a.BuildUser(st, u, nums)
-		users = append(users, userOut{u, base + u.Token, len(cfgs)})
+		up, down := u.nodeUsage()
+		u.NodeLinks, u.NodeLinksAt = nil, nil // not needed in the panel
+		users = append(users, userOut{u, base + u.Token, len(cfgs), up + down, u.nodeState(nowUnix()), a.userNodeErrs(u.ID)})
 	}
 	jsonOK(w, map[string]any{
 		"version": version, "admin": a.cfg.User, "panelURL": a.panelURL(), "subBase": base,
 		"subPort": a.subPort(), "tls": a.tls, "domain": a.cfg.Domain,
 		"settings": st.Settings, "sources": srcs, "users": users, "now": nowUnix(),
-		"dashThemes": dashThemes, "dashApps": dashApps,
+		"dashThemes": dashThemes, "dashApps": dashApps, "nodes": a.nodeList(st),
 	})
 }
 
@@ -679,7 +703,11 @@ func (a *App) apiConfigOverride(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) apiUserSave(w http.ResponseWriter, r *http.Request) {
-	var in User
+	var in struct {
+		User
+		LimitGB    float64 `json:"limitGB"`
+		ResetUsage bool    `json:"resetUsage"`
+	}
 	if err := readJSON(r, &in); err != nil {
 		jsonErr(w, 400, err.Error())
 		return
@@ -695,26 +723,54 @@ func (a *App) apiUserSave(w http.ResponseWriter, r *http.Request) {
 	if in.InfoMode != "none" && !strings.HasPrefix(in.InfoMode, "src:") {
 		in.InfoMode = "sum"
 	}
+	if in.LimitGB < 0 || in.Expiry < 0 {
+		jsonErr(w, 400, "limit and expiry cannot be negative")
+		return
+	}
+	limit := int64(in.LimitGB * float64(gib))
 	id := in.ID
 	err := a.store.Update(func(st *State) error {
-		if id == "" {
-			id = randHex(5)
-			in.ID, in.Token, in.Created, in.LastSeen = id, newToken(), nowUnix(), 0
-			st.Users = append(st.Users, &in)
-			return nil
+		// node inbounds: only nodes that exist (inbounds are checked against
+		// what each node shares when SubMaster talks to it)
+		pick := map[string][]string{}
+		for nid, ibs := range in.NodePick {
+			if st.Node(nid) == nil || len(ibs) == 0 {
+				continue
+			}
+			seen := map[string]bool{}
+			for _, ib := range ibs {
+				if ib = strings.TrimSpace(ib); ib != "" && !seen[ib] {
+					seen[ib] = true
+					pick[nid] = append(pick[nid], ib)
+				}
+			}
 		}
 		u := st.User(id)
-		if u == nil {
+		if id == "" {
+			id = randHex(5)
+			u = &User{ID: id, Token: newToken(), Created: nowUnix()}
+			st.Users = append(st.Users, u)
+		} else if u == nil {
 			return errors.New("no such user")
 		}
 		u.Name, u.Enabled, u.Note, u.All, u.Pick, u.InfoMode, u.Title = in.Name, in.Enabled, strings.TrimSpace(in.Note), in.All, in.Pick, in.InfoMode, strings.TrimSpace(in.Title)
 		u.Theme = in.Theme
+		u.Limit, u.Expiry, u.NodePick = limit, in.Expiry, pick
+		if len(pick) > 0 && u.NodeEmail == "" {
+			u.NodeEmail = newNodeEmail(u.Name)
+		}
+		if in.ResetUsage {
+			up, down := u.nodeUsage()
+			u.AdjUp -= up
+			u.AdjDown -= down
+		}
 		return nil
 	})
 	if err != nil {
 		jsonErr(w, 400, err.Error())
 		return
 	}
+	a.nodeUsersKick()
 	jsonOK(w, map[string]any{"ok": true, "id": id})
 }
 
@@ -735,6 +791,7 @@ func (a *App) apiUserDelete(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 500, err.Error())
 		return
 	}
+	a.nodeUsersKick() // its clients leave the nodes
 	jsonOK(w, map[string]any{"ok": true})
 }
 

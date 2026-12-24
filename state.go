@@ -7,6 +7,8 @@ package main
 //	data.json         sources, config choices, users, settings (the web panel)
 //	cache/<id>.json   last good copy of each source's subscription
 //	usage.json        daily traffic per user for the dashboard (v0.3.0)
+//
+// data.json also lists the nodes (v0.4.0): id, name and the pairing key.
 
 import (
 	"encoding/json"
@@ -121,6 +123,17 @@ type User struct {
 	Theme    string              `json:"theme,omitempty"` // dashboard theme ("" = default, v0.3.0)
 	Created  int64               `json:"created"`
 	LastSeen int64               `json:"lastSeen,omitempty"`
+	// nodes (v0.5.0, nodeusers.go)
+	Limit       int64               `json:"limit,omitempty"`     // bytes on all nodes together, 0 = unlimited
+	Expiry      int64               `json:"expiry,omitempty"`    // unix, 0 = never
+	NodePick    map[string][]string `json:"nodePick,omitempty"`  // node id -> inbound ids
+	NodeEmail   string              `json:"nodeEmail,omitempty"` // client name on every node
+	NodeLinks   map[string][]string `json:"nodeLinks,omitempty"` // node id -> share links (kept for offline nodes)
+	NodeLinksAt map[string]int64    `json:"nodeLinksAt,omitempty"`
+	NodeUp      map[string]int64    `json:"nodeUp,omitempty"` // node id -> last counter seen there
+	NodeDown    map[string]int64    `json:"nodeDown,omitempty"`
+	AdjUp       int64               `json:"adjUp,omitempty"` // carried over (counter resets) and reset by the admin
+	AdjDown     int64               `json:"adjDown,omitempty"`
 }
 
 type Settings struct {
@@ -136,6 +149,16 @@ type State struct {
 	Sources  []*Source `json:"sources"`
 	Users    []*User   `json:"users"`
 	Settings Settings  `json:"settings"`
+	Nodes    []*Node   `json:"nodes,omitempty"` // v0.4.0 (nodes.go)
+}
+
+func (s *State) Node(id string) *Node {
+	for _, x := range s.Nodes {
+		if x.ID == id {
+			return x
+		}
+	}
+	return nil
 }
 
 func (s *State) Source(id string) *Source {

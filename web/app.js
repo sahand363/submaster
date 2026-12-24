@@ -117,6 +117,38 @@ Object.assign(T.fa, {
   noneToast: 'همه خاموش شد. کانفیگ‌های جدید این منبع تا وقتی خودتان انتخاب نکنید اضافه نمی‌شوند.', allToast: 'همه روشن شد. کانفیگ‌های جدید این منبع خودکار اضافه می‌شوند.',
   staleToast: 'منبع در این فاصله تغییر کرد؛ فهرست دوباره بارگذاری شد.', modeHint: 'بیشتر کانفیگ‌ها خاموش‌اند، ولی کانفیگ‌های جدید هنوز خودکار اضافه می‌شوند.', modeSwitch: 'فقط انتخاب‌شده‌ها'
 });
+// v0.4.0: nodes (XRay One panels that let SubMaster make clients)
+Object.assign(T.en, {
+  nodes: 'Nodes', nodesHint: 'XRay One panels paired with SubMaster. A node connects to SubMaster by itself and shares only the inbounds its admin ticks; SubMaster can make clients named sm-… on them.',
+  addNode: 'Add node', nodeName: 'Node name', nodeCode: 'Pairing code', nodeCodeHint: 'In XRay One: Settings → SubMaster node → paste this code → Save. The node connects within seconds. The code holds the node\'s key: keep it private.',
+  nodeOnline: 'Online', nodeOffline: 'Offline', nodeNever: 'Waiting for the node', nodeShared: 'Shared inbounds', nodeClients: 'sm- clients', nodeTest: 'Test', nodeCodeBtn: 'Code',
+  nodeRenew: 'New code', nodeRenewQ: 'Make a new code? The node stops working until you paste the new code there.', nodeDelQ: 'Remove this node from SubMaster? Its sm- clients stay on the node.',
+  nodeNoIb: 'The node shares no inbounds yet. Tick some in XRay One: Settings → SubMaster node.', noNodes: 'No nodes yet. Add one and paste its code into XRay One.',
+  testT: 'Test client', testHint: 'Makes the client sm-test on the inbounds you pick (1 hour, 1 GB), then shows its links so you can try them in your app.', testMake: 'Make test client', testLinks: 'Links of sm-test',
+  removeC: 'Remove', removeQ: 'Remove this client from the node?', nodeErr: 'Refused poll', tunneled: 'via middle server', paused: 'paused', rename: 'Edit', nodeSeen: 'Last contact'
+});
+Object.assign(T.fa, {
+  nodes: 'نودها', nodesHint: 'پنل‌های XRay One که با ساب‌مستر جفت شده‌اند. نود خودش به ساب‌مستر وصل می‌شود و فقط اینباندهایی را که مدیرش تیک زده نشان می‌دهد؛ ساب‌مستر روی آن‌ها کلاینت‌هایی با نام sm-… می‌سازد.',
+  addNode: 'افزودن نود', nodeName: 'نام نود', nodeCode: 'کد جفت‌سازی', nodeCodeHint: 'در XRay One: تنظیمات ← نود ساب‌مستر ← این کد را بگذارید ← ذخیره. نود چند ثانیه بعد وصل می‌شود. کد کلید نود را دارد؛ آن را به کسی ندهید.',
+  nodeOnline: 'آنلاین', nodeOffline: 'آفلاین', nodeNever: 'منتظر اتصال نود', nodeShared: 'اینباندهای اشتراکی', nodeClients: 'کلاینت‌های sm-', nodeTest: 'تست', nodeCodeBtn: 'کد',
+  nodeRenew: 'کد جدید', nodeRenewQ: 'کد جدید ساخته شود؟ نود تا وقتی کد جدید را آنجا نگذارید کار نمی‌کند.', nodeDelQ: 'این نود از ساب‌مستر حذف شود؟ کلاینت‌های sm- روی نود می‌مانند.',
+  nodeNoIb: 'نود هنوز اینباندی به اشتراک نگذاشته. در XRay One: تنظیمات ← نود ساب‌مستر، چند اینباند را تیک بزنید.', noNodes: 'هنوز نودی نیست. یک نود اضافه کنید و کدش را در XRay One بگذارید.',
+  testT: 'کلاینت تست', testHint: 'کلاینت sm-test را روی اینباندهای انتخابی می‌سازد (۱ ساعت، ۱ گیگ) و لینک‌هایش را نشان می‌دهد تا در اپ امتحان کنید.', testMake: 'ساخت کلاینت تست', testLinks: 'لینک‌های sm-test',
+  removeC: 'حذف', removeQ: 'این کلاینت از نود حذف شود؟', nodeErr: 'اتصال ردشده', tunneled: 'از طریق سرور میانی', paused: 'متوقف', rename: 'ویرایش', nodeSeen: 'آخرین تماس'
+});
+// v0.5.0: users on nodes
+Object.assign(T.en, {
+  nodeAccess: 'Node inbounds', nodeAccessHint: 'SubMaster makes this user a client on each picked inbound. Their node configs come first in the subscription; configs from sources come after them.',
+  limitGB: 'Traffic limit, GB (all nodes together; empty = unlimited)', expiryDate: 'Expires on (empty = never)', resetUsage: 'Reset used traffic to zero',
+  usedOf: 'Used', stOff: 'off', stExpired: 'expired', stTraffic: 'traffic used up', notShared: 'not shared any more', nodeEditT: 'Edit node', countryCode: 'Country code (e.g. DE), for config names',
+  usedHint: 'Counted on the nodes; configs from sources are not counted.'
+});
+Object.assign(T.fa, {
+  nodeAccess: 'اینباندهای نودها', nodeAccessHint: 'ساب‌مستر برای این کاربر روی هر اینباند انتخاب‌شده کلاینت می‌سازد. کانفیگ‌های نود اول اشتراک می‌آیند و کانفیگ‌های منبع‌ها بعد از آن‌ها.',
+  limitGB: 'حجم مجاز، گیگابایت (جمع همه نودها؛ خالی = نامحدود)', expiryDate: 'تاریخ انقضا (خالی = بدون انقضا)', resetUsage: 'صفر کردن حجم مصرف‌شده',
+  usedOf: 'مصرف', stOff: 'خاموش', stExpired: 'منقضی', stTraffic: 'حجم تمام شد', notShared: 'دیگر اشتراکی نیست', nodeEditT: 'ویرایش نود', countryCode: 'کد کشور (مثلاً DE) برای نام کانفیگ‌ها',
+  usedHint: 'روی نودها شمرده می‌شود؛ کانفیگ‌های منبع‌ها شمرده نمی‌شوند.'
+});
 const modeOf = s => s && (s.selectMode === 'only' || (!s.selectMode && s.includeNew === false)) ? 'only' : 'all';
 const modeSelect = (name, mode, id = '') => `<select name="${name}"${id ? ` id="${id}"` : ''}><option value="all"${mode !== 'only' ? ' selected' : ''}>${t('newAll')}</option><option value="only"${mode === 'only' ? ' selected' : ''}>${t('newOnly')}</option></select>`;
 const LANGS = [['en', 'English', 'English', false], ['fa', 'فارسی', 'Persian', true]];
@@ -130,6 +162,7 @@ const ago = s => { if (!s) return '—'; const d = Math.max(0, Math.floor(Date.n
 const date = s => s ? new Date(s * 1000).toISOString().slice(0, 10) : t('never');
 const flagEmoji = f => { f = String(f || '').trim(); return /^[a-z]{2}$/i.test(f) ? String.fromCodePoint(...[...f.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : f; };
 const ltr = s => `<bdi dir="ltr">${esc(s)}</bdi>`;
+const isoDay = s => { const d = new Date(s * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 function applyLang() {
   document.documentElement.lang = lang;
@@ -193,7 +226,7 @@ $('#loginForm').onsubmit = async e => {
 $('#logoutBtn').onclick = async () => { await api('logout', { body: {} }).catch(() => {}); showLogin(); };
 
 // ---------- views ----------
-const views = ['dash', 'sources', 'configs', 'users', 'settings'];
+const views = ['dash', 'sources', 'configs', 'users', 'nodes', 'settings'];
 let S = null, view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dash', cfgSrc = localStorage.getItem('submaster-cfgsrc') || '';
 function goView(v) {
   view = v; location.hash = v;
@@ -219,6 +252,7 @@ function render() {
   if (view === 'sources') renderSources();
   if (view === 'configs') renderCfgSelect();
   if (view === 'users') renderUsers();
+  if (view === 'nodes') loadNodes();
   if (view === 'settings') renderSettings();
 }
 
@@ -536,8 +570,15 @@ function renderUsers() {
     <div class="ib-head"><div class="ib-title"><span class="sm-dot ${u.enabled ? 'ok' : 'gray'}"></span><b class="sm-name">${esc(u.name)}</b><span class="pill gray">${u.count} ${t('configs0')}</span>${u.enabled ? '' : `<span class="pill warn">${t('disabled')}</span>`}</div>
       <div class="actions"><button class="btn small ghost" data-uact="prev" data-id="${u.id}">${t('preview')}</button><button class="btn small ghost" data-uact="edit" data-id="${u.id}">${t('edit')}</button><button class="btn small ghost" data-uact="tok" data-id="${u.id}">${t('newLink')}</button><button class="btn small ghost danger" data-uact="del" data-id="${u.id}">${t('del')}</button></div></div>
     <div class="sm-sub"><div class="mono sub-url">${esc(u.url)}</div><div class="actions"><button class="btn small primary" data-copy="${esc(u.url)}">${t('copy')}</button><button class="btn small" data-qr="${esc(u.url)}" data-name="${esc(u.name)}">QR</button></div></div>
-    <div class="muted small sm-meta"><span>${t('lastSeen')}: ${u.lastSeen ? ago(u.lastSeen) : t('never')}</span>${u.note ? `<span>${esc(u.note)}</span>` : ''}</div>
+    <div class="muted small sm-meta"><span>${t('lastSeen')}: ${u.lastSeen ? ago(u.lastSeen) : t('never')}</span>${u.note ? `<span>${esc(u.note)}</span>` : ''}${nodeLine(u)}</div>
+    ${Object.entries(u.nodeErrs || {}).map(([nid, er]) => `<div class="sm-err">${esc(nodeNameOf(nid))}: ${esc(er)}</div>`).join('')}
   </div>`).join('');
+}
+function nodeNameOf(id) { const n = (S.nodes || []).find(x => x.id === id); return n ? n.name : id; }
+function nodeLine(u) {
+  if (!Object.values(u.nodePick || {}).some(x => x && x.length)) return '';
+  const st = { off: t('stOff'), expired: t('stExpired'), traffic: t('stTraffic') }[u.nodeState];
+  return `<span>${t('usedOf')}: ${ltr(fmtB(u.used) + ' / ' + (u.limit ? fmtB(u.limit) : '∞'))}</span>${u.expiry ? `<span>${t('expires')}: ${ltr(date(u.expiry))}</span>` : ''}${st ? `<span class="sm-bad">${st}</span>` : ''}`;
 }
 $('#userList').addEventListener('click', async e => {
   const b = e.target.closest('[data-uact]'); if (!b) return;
@@ -551,7 +592,7 @@ $('#addUser').onclick = () => userForm(null);
 
 async function userForm(u) {
   const n = !u; u = u || { enabled: true, all: true, infoMode: 'sum', pick: {} };
-  const srcCfgs = {};
+  const srcCfgs = {}, nodes = S.nodes || [];
   await Promise.all(S.sources.map(async s => { try { srcCfgs[s.id] = (await api('configs?source=' + s.id)).configs.filter(c => c.include); } catch { srcCfgs[s.id] = []; } }));
   const pick = JSON.parse(JSON.stringify(u.pick || {}));
   const srcMode = id => { const p = pick[id]; if (!p || !p.length) return 'none'; return p.includes('*') ? 'all' : 'pick'; };
@@ -569,6 +610,18 @@ async function userForm(u) {
         <label><span>${t('themeUser')}</span><select name="theme"><option value="">${t('themeDefault')}</option>${(S.dashThemes || []).map(x => `<option value="${esc(x.id)}"${u.theme === x.id ? ' selected' : ''}>${esc(lang === 'fa' ? x.fa : x.name)}</option>`).join('')}</select></label>
       </div>
       ${chk('enabled', u.enabled, t('enabled'))}
+      ${nodes.length ? `<h4 class="sm-h4">${t('nodeAccess')}</h4><p class="muted small">${t('nodeAccessHint')}</p>
+      <div class="form">
+        <label><span>${t('limitGB')}</span><input name="limitGB" type="number" min="0" step="any" dir="ltr" value="${u.limit ? +(u.limit / 1073741824).toFixed(3) : ''}"></label>
+        <label><span>${t('expiryDate')}</span><input name="expiry" type="date" dir="ltr" value="${u.expiry ? isoDay(u.expiry) : ''}"></label>
+      </div>
+      ${n ? '' : chk('resetUsage', false, t('resetUsage') + (u.used ? ` (${fmtB(u.used)})` : ''))}
+      <div class="stack">${nodes.map(nd => {
+        const picked = (u.nodePick || {})[nd.id] || [], ids = new Set((nd.inbounds || []).map(i => i.id));
+        const gone = picked.filter(x => !ids.has(x));
+        return `<div class="sm-pick"><div class="row-between"><b>${esc(flagEmoji(nd.flag))} ${esc(nd.name)}</b><span class="pill ${nd.online ? '' : 'gray'}">${nd.online ? t('nodeOnline') : t('nodeOffline')}</span></div>
+          <div class="pgrid sm-pgrid" data-node="${nd.id}">${(nd.inbounds || []).map(i => `<label class="pitem"><input type="checkbox" data-ib="${esc(i.id)}"${picked.includes(i.id) ? ' checked' : ''}> <span>${ltr(ibLabel(i))}</span></label>`).join('')}${gone.map(x => `<label class="pitem"><input type="checkbox" data-ib="${esc(x)}" checked> <span>${ltr(x)} · ${t('notShared')}</span></label>`).join('')}${!(nd.inbounds || []).length && !gone.length ? `<span class="muted small">${t('nodeNoIb')}</span>` : ''}</div></div>`;
+      }).join('')}</div>` : ''}
       <h4 class="sm-h4">${t('access')}</h4>
       <div class="stack sm-checks">
         <label class="pitem sm-chk"><input type="radio" name="acc" value="all"${u.all ? ' checked' : ''}> <span>${t('accessAll')}</span></label>
@@ -599,6 +652,12 @@ async function userForm(u) {
       else if (sel.value === 'pick') { const ids = [...m.querySelectorAll(`[data-list="${id}"] input:checked`)].map(x => x.dataset.c); if (ids.length) p[id] = ids; }
     });
     const body = { id: u.id || '', name: f.get('name'), note: f.get('note'), title: f.get('title'), theme: f.get('theme') || '', infoMode: f.get('infoMode'), enabled: !!f.get('enabled'), all, pick: p };
+    if (nodes.length) {
+      const np = {};
+      m.querySelectorAll('[data-node]').forEach(box => { const ids = [...box.querySelectorAll('input:checked')].map(x => x.dataset.ib); if (ids.length) np[box.dataset.node] = ids; });
+      const d = f.get('expiry');
+      Object.assign(body, { nodePick: np, limitGB: +f.get('limitGB') || 0, expiry: d ? Math.floor(new Date(d + 'T23:59:59').getTime() / 1000) : 0, resetUsage: !!f.get('resetUsage') });
+    } else Object.assign(body, { nodePick: u.nodePick || {}, limitGB: (u.limit || 0) / 1073741824, expiry: u.expiry || 0 });
     try { await api('user/save', { body }); closeModal(); toast(t('saved')); load(); }
     catch (er) { m.querySelector('#ufErr').textContent = er.message; }
   };
@@ -697,3 +756,70 @@ $('#restoreFile').onchange = async e => {
 // ---------- boot ----------
 applyLang();
 api('me').then(r => r.authed ? start() : showLogin()).catch(showLogin);
+
+// ---------- nodes (v0.4.0) ----------
+let NODES = [];
+async function loadNodes() { try { NODES = (await api('nodes')).nodes; renderNodes(); } catch (e) { fail(e); } }
+function ibLabel(i) { return `${i.tag || i.id} · ${i.protocol} ${i.port}${i.network ? ' ' + i.network : ''}${i.security && i.security !== 'none' ? '/' + i.security : ''}`; }
+function renderNodes() {
+  const box = $('#nodeList');
+  if (!NODES.length) { box.innerHTML = `<div class="card empty">${t('noNodes')}</div>`; return; }
+  box.innerHTML = NODES.map(n => {
+    const cls = n.online ? 'ok' : n.lastSeen ? 'bad' : 'gray', lbl = n.online ? t('nodeOnline') : n.lastSeen ? t('nodeOffline') : t('nodeNever');
+    const ibs = (n.inbounds || []).map(i => `<span class="pill gray">${ltr(ibLabel(i))}${i.tunneled ? ' · ' + t('tunneled') : ''}</span>`).join(' ');
+    const cl = (n.clients || []).map(c => `<div class="sm-row"><span class="sm-dot ${c.disabled ? 'gray' : 'ok'}"></span><div class="sm-main"><b>${ltr(c.email)}</b><div class="muted small">${ltr(fmtB(c.up + c.down) + ' / ' + (c.limit ? fmtB(c.limit) : '∞'))}${c.expiry ? ' · ' + t('expires') + ': ' + ltr(date(c.expiry)) : ''}${c.disabled ? ' · ' + t('paused') + (c.reason ? ' (' + esc(c.reason) + ')' : '') : ''}</div></div><div class="actions"><button class="btn small ghost danger" data-nact="rmc" data-id="${n.id}" data-email="${esc(c.email)}">${t('removeC')}</button></div></div>`).join('');
+    return `<div class="card">
+      <div class="ib-head"><div class="ib-title"><span class="sm-dot ${cls}"></span><b class="sm-name">${esc(flagEmoji(n.flag))} ${esc(n.name)}</b><span class="pill ${cls === 'ok' ? '' : cls === 'bad' ? 'warn' : 'gray'}">${lbl}</span></div>
+      <div class="actions"><button class="btn small" data-nact="test" data-id="${n.id}">${t('nodeTest')}</button><button class="btn small ghost" data-nact="code" data-id="${n.id}">${t('nodeCodeBtn')}</button><button class="btn small ghost" data-nact="ren" data-id="${n.id}">${t('rename')}</button><button class="btn small ghost danger" data-nact="del" data-id="${n.id}">${t('del')}</button></div></div>
+      <div class="sm-meta muted small">${n.app ? `<span>${ltr(n.app + ' ' + n.ver)}</span>` : ''}${n.host ? `<span>${ltr(n.host)}</span>` : ''}${n.ip ? `<span>${ltr(n.ip)}</span>` : ''}<span>${t('nodeSeen')}: ${n.lastSeen ? ago(n.lastSeen) : t('never')}</span></div>
+      ${n.lastErr ? `<div class="sm-err">${t('nodeErr')}: ${esc(n.lastErr)}</div>` : ''}
+      <h4 class="sm-h4">${t('nodeShared')} (${(n.inbounds || []).length})</h4>
+      <div>${ibs || `<span class="muted small">${n.lastSeen ? t('nodeNoIb') : '—'}</span>`}</div>
+      ${cl ? `<h4 class="sm-h4">${t('nodeClients')} (${n.clients.length})</h4><div class="sm-list">${cl}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+function showCode(code) {
+  const m = modal(`<h3>${t('nodeCode')}</h3><p class="muted small">${t('nodeCodeHint')}</p><div class="copy"><input readonly dir="ltr" value="${esc(code)}"><button class="btn small" id="ncc">${t('copy')}</button></div><div class="actions"><button class="btn wide" id="ncx">${t('close')}</button></div>`);
+  m.querySelector('#ncc').onclick = () => copy(code); m.querySelector('#ncx').onclick = closeModal;
+}
+$('#addNode').onclick = () => {
+  const m = modal(`<h3>${t('addNode')}</h3><form id="nf" class="form"><label><span>${t('nodeName')}</span><input name="name" required maxlength="60" placeholder="Germany 1"></label><div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="nfx">${t('cancel')}</button></div></form>`);
+  m.querySelector('#nfx').onclick = closeModal;
+  m.querySelector('#nf').onsubmit = async e => { e.preventDefault(); try { const r = await api('node/add', { body: { name: new FormData(e.target).get('name') } }); showCode(r.code); loadNodes(); } catch (er) { fail(er); } };
+};
+$('#nodeList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-nact]'); if (!b) return;
+  const n = NODES.find(x => x.id === b.dataset.id); if (!n) return;
+  const act = b.dataset.nact;
+  if (act === 'code') {
+    const m = modal(`<h3>${esc(n.name)}</h3><div class="actions"><button class="btn primary" id="nc1">${t('nodeCodeBtn')}</button><button class="btn ghost danger" id="nc2">${t('nodeRenew')}</button><button class="btn ghost" id="nc3">${t('close')}</button></div>`);
+    m.querySelector('#nc3').onclick = closeModal;
+    m.querySelector('#nc1').onclick = async () => { try { showCode((await api('node/code', { body: { id: n.id } })).code); } catch (er) { fail(er); } };
+    m.querySelector('#nc2').onclick = async () => { if (!confirm(t('nodeRenewQ'))) return; try { showCode((await api('node/code', { body: { id: n.id, renew: true } })).code); } catch (er) { fail(er); } };
+    return;
+  }
+  if (act === 'ren') {
+    const m = modal(`<h3>${t('nodeEditT')}</h3><form id="ne" class="form"><label><span>${t('nodeName')}</span><input name="name" required maxlength="60" value="${esc(n.name)}"></label><label><span>${t('flag')}</span><input name="flag" value="${esc(n.flag || '')}"></label><label><span>${t('countryCode')}</span><input name="country" dir="ltr" maxlength="2" value="${esc(n.country || '')}"></label><p class="err" id="neErr"></p><div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="nex">${t('cancel')}</button></div></form>`);
+    m.querySelector('#nex').onclick = closeModal;
+    m.querySelector('#ne').onsubmit = async ev => { ev.preventDefault(); const f = new FormData(ev.target); try { await api('node/save', { body: { id: n.id, name: f.get('name'), flag: f.get('flag'), country: f.get('country') } }); closeModal(); loadNodes(); load(); } catch (er) { m.querySelector('#neErr').textContent = er.message; } };
+    return;
+  }
+  if (act === 'del') { if (!confirm(t('nodeDelQ'))) return; await api('node/delete', { body: { id: n.id } }).catch(fail); return loadNodes(); }
+  if (act === 'rmc') { if (!confirm(t('removeQ') + ' ' + b.dataset.email)) return; b.disabled = true; try { await api('node/remove', { body: { id: n.id, email: b.dataset.email } }); toast(t('ok')); } catch (er) { fail(er); } return loadNodes(); }
+  if (act === 'test') {
+    if (!(n.inbounds || []).length) return toast(t('nodeNoIb'), 4500);
+    const m = modal(`<h3>${t('testT')} · ${esc(n.name)}</h3><p class="muted small">${t('testHint')}</p><div class="sm-list">${n.inbounds.map(i => `<label class="pitem"><input type="checkbox" value="${esc(i.id)}" checked> <span>${ltr(ibLabel(i))}</span></label>`).join('')}</div><div id="tres"></div><div class="actions"><button class="btn primary" id="tgo">${t('testMake')}</button><button class="btn ghost" id="tx">${t('close')}</button></div>`, true);
+    m.querySelector('#tx').onclick = () => { closeModal(); loadNodes(); };
+    m.querySelector('#tgo').onclick = async ev => {
+      const ids = [...m.querySelectorAll('input:checked')].map(x => x.value); if (!ids.length) return;
+      ev.target.disabled = true; ev.target.textContent = '…';
+      try {
+        const r = await api('node/test', { body: { id: n.id, inbounds: ids } });
+        m.querySelector('#tres').innerHTML = `<h4 class="sm-h4">${t('testLinks')}</h4>` + (r.links.length ? r.links.map(l => `<div class="copy"><input readonly dir="ltr" value="${esc(l)}"><button class="btn small" data-copy="${esc(l)}">${t('copy')}</button><button class="btn small ghost" data-qr="${esc(l)}" data-name="sm-test">QR</button></div>`).join('') : '<p class="muted">—</p>');
+      } catch (er) { fail(er); }
+      ev.target.disabled = false; ev.target.textContent = t('testMake');
+    };
+  }
+});
+setInterval(() => { if (view === 'nodes' && document.visibilityState === 'visible' && $('#modal').classList.contains('hidden')) loadNodes(); }, 5000);

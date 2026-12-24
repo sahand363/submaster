@@ -157,7 +157,9 @@ func (a *App) recordUsage(u *User, used []string, info *UserInfo) {
 		return
 	}
 	sig := u.InfoMode
-	if u.InfoMode == "sum" {
+	if u.hasNodes() && !strings.HasPrefix(u.InfoMode, "src:") {
+		sig = "nodes"
+	} else if u.InfoMode == "sum" {
 		sig += ":" + usageSig(used)
 	}
 	a.usage.Record(u.ID, info.Upload+info.Download, sig, time.Now())

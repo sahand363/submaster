@@ -67,14 +67,13 @@ func userGets(u *User, srcID, cfgID string) bool {
 	return false
 }
 
-// BuildUser returns the configs a user gets, in source order, and the
-// sources they came from.
+// BuildUser returns the configs a user gets: node configs first, then
+// sources in order, and the sources ("node:<id>" for nodes) they came from.
 func (a *App) BuildUser(st *State, u *User, nums Numbers) ([]OutConfig, []string) {
 	if nums == nil {
 		nums = a.numbers(st)
 	}
-	out := []OutConfig{}
-	used := []string{}
+	out, used := a.nodeConfigs(st, u) // node configs first (v0.5.0)
 	for _, s := range st.Sources {
 		if !s.Enabled {
 			continue
@@ -101,6 +100,8 @@ func (a *App) userInfoFor(u *User, used []string) *UserInfo {
 	switch {
 	case u.InfoMode == "none":
 		return nil
+	case u.hasNodes() && !strings.HasPrefix(u.InfoMode, "src:"):
+		return u.nodeInfo() // the user's own limit, expiry and usage on the nodes
 	case strings.HasPrefix(u.InfoMode, "src:"):
 		r := a.rtSnap(strings.TrimPrefix(u.InfoMode, "src:"))
 		return r.Info

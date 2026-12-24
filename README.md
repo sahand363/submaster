@@ -8,8 +8,11 @@ any standard base64 / plain-text subscription), lets you pick which configs
 to keep, rewrites their address / port / SNI / Host / name, and serves one
 merged subscription link to each SubMaster user.
 
-It **never changes anything on the upstream panels**: it only sends GET
-requests to the subscription URLs you add.
+It **never changes anything on the upstream panels** (sources): it only
+sends GET requests to the subscription URLs you add.
+
+**Nodes** (v0.4.0) are the one exception, and only when the node's own
+admin pairs it: see below.
 
 ## Install
 
@@ -146,6 +149,42 @@ names, overrides stay); `includeNew` becomes the new choice. If a source
 already had everything switched on again by the old behaviour, press
 "Select none" once and pick your configs: from then on they stay.
 
+## Nodes (v0.4.0)
+
+A node is an XRay One panel (v1.1.0 or newer; SixRay later) that lets
+SubMaster make clients on it.
+
+1. SubMaster → **Nodes** → **Add node** → copy the pairing code.
+2. XRay One → **Settings** → **SubMaster node** → paste the code, tick the
+   inbounds SubMaster may use → **Save**.
+
+The node connects **out** to SubMaster's subscription port (long poll,
+every message signed with the node's key), so it does not matter how the
+node itself is reached: middle servers, NAT, no open port. SubMaster never
+dials a node.
+
+A node only lets SubMaster see the inbounds its admin ticked and add,
+change, pause or delete clients whose names start with `sm-` on them;
+expiry and GB limits are enforced by the node. Turning the link off in
+XRay One cuts it at once. **Test** on a node card makes `sm-test` (1 hour,
+1 GB) on the inbounds you pick and shows its links.
+
+### Users on nodes (v0.5.0)
+
+In a user's form, tick inbounds of any nodes and set a **traffic limit**
+(GB, all nodes together) and an **expiry date**. SubMaster keeps one client
+for the user on each of those nodes (`sm-<6 hex>-<name>`), adds up their
+traffic, and pauses them on every node when the limit is used up, the date
+passes or the user is turned off. Each node also gets the expiry and a
+limit of "what it counted + what is left", so it stops the user by itself
+while SubMaster is down. Node links are kept, so the subscription still has
+them while a node is offline. Node configs come first in the
+subscription; configs from sources follow (e.g. as spares). The
+subscription-userinfo then shows the user's own limit, usage and expiry.
+Untick a node's inbounds (or delete the user) and the client is removed
+from that node. A node's name, flag and country (Nodes → Edit) are used
+for config names like a source's.
+
 ## User dashboard (v0.3.0)
 
 A user who opens their subscription link **in a browser** gets a page
@@ -216,6 +255,15 @@ bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/ins
 ری‌استارت، وضعیت/لاگ، حذف).
 
 ### امکانات
+
+- **نودها (v0.4.0)**: پنل XRay One (نسخه 1.1.0 به بالا) را با کد جفت‌سازی از
+  تب «نودها» وصل کنید (در XRay One: تنظیمات ← نود ساب‌مستر). نود خودش به
+  ساب‌مستر وصل می‌شود، پس سرور میانی یا پورت باز مهم نیست. ساب‌مستر فقط روی
+  اینباندهای تیک‌خورده کلاینت‌های `sm-` می‌سازد. منبع‌ها همچنان فقط‌خواندنی‌اند.
+- **کاربر روی نودها (v0.5.0)**: در فرم کاربر اینباندهای نودها را تیک بزنید و حجم
+  (جمع همه نودها) و تاریخ انقضا بدهید. مصرف همه نودها جمع می‌شود و با تمام شدن
+  حجم یا زمان، کاربر روی همه نودها متوقف می‌شود. کانفیگ‌های نود اول اشتراک
+  می‌آیند و کانفیگ‌های منبع‌ها بعد از آن (مثلاً به‌عنوان زاپاس).
 
 - **منبع‌ها**: نام، پرچم، فعال/غیرفعال، User-Agent دلخواه، فاصله دریافت (پیش‌فرض
   ۱۰ دقیقه)، پروکسی اختیاری برای دریافت (اگر سرور ایران مستقیم به پنل خارج
