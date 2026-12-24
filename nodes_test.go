@@ -27,6 +27,7 @@ func (f *fakeNode) poll(p NodePoll, key string) (*http.Response, NodeReply) {
 		p.Inbounds = []NodeInbound{{ID: "de", Tag: "de", Protocol: "vless", Port: "443"}}
 	}
 	b, _ := json.Marshal(p)
+	b = nodeSeal(key, b)
 	req, _ := http.NewRequest("POST", f.url, bytes.NewReader(b))
 	ts := nodeNow()
 	req.Header.Set(nodeHdrID, f.code.ID)
@@ -44,7 +45,11 @@ func (f *fakeNode) poll(p NodePoll, key string) (*http.Response, NodeReply) {
 		if err := nodeVerify(f.code.Key, resp.Header.Get(nodeHdrTs), resp.Header.Get(nodeHdrSig), buf.Bytes()); err != nil {
 			f.t.Fatalf("reply signature: %v", err)
 		}
-		_ = json.Unmarshal(buf.Bytes(), &r)
+		plain, err := nodeOpen(f.code.Key, buf.Bytes())
+		if err != nil {
+			f.t.Fatal(err)
+		}
+		_ = json.Unmarshal(plain, &r)
 		if r.Nonce != p.Nonce {
 			f.t.Fatal("nonce not echoed")
 		}

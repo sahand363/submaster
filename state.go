@@ -146,10 +146,11 @@ type Settings struct {
 }
 
 type State struct {
-	Sources  []*Source `json:"sources"`
-	Users    []*User   `json:"users"`
-	Settings Settings  `json:"settings"`
-	Nodes    []*Node   `json:"nodes,omitempty"` // v0.4.0 (nodes.go)
+	Sources  []*Source  `json:"sources"`
+	Users    []*User    `json:"users"`
+	Settings Settings   `json:"settings"`
+	Nodes    []*Node    `json:"nodes,omitempty"` // v0.4.0 (nodes.go)
+	Telegram TgSettings `json:"telegram"`        // v0.6.0 (telegram.go)
 }
 
 func (s *State) Node(id string) *Node {

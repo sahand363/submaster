@@ -149,6 +149,62 @@ Object.assign(T.fa, {
   usedOf: 'مصرف', stOff: 'خاموش', stExpired: 'منقضی', stTraffic: 'حجم تمام شد', notShared: 'دیگر اشتراکی نیست', nodeEditT: 'ویرایش نود', countryCode: 'کد کشور (مثلاً DE) برای نام کانفیگ‌ها',
   usedHint: 'روی نودها شمرده می‌شود؛ کانفیگ‌های منبع‌ها شمرده نمی‌شوند.'
 });
+// v0.6.0: Telegram bot
+Object.assign(T.en, {
+  tgT: 'Telegram bot', tgHint: 'Manage users from Telegram and get alerts. Make a bot with @BotFather and put its token here.',
+  tgMode: 'Connection', tgOff: 'Off', tgDirect: 'Direct (this server reaches Telegram)', tgRelay: 'Through a foreign server (relay)',
+  tgToken: 'Bot token', tgTokenKeep: 'saved; empty = keep', tgAdmins: 'Admin Telegram ids (numbers, comma separated)', tgAdminsHint: 'Send the bot any message: it answers with your id.',
+  tgLang: 'Bot language', tgAlerts: 'Alerts: node offline/online, users out of traffic or time', tgProxy: 'Proxy (optional): socks5://127.0.0.1:1080 or http://…', tgApi: 'Bot API address (optional, e.g. a Cloudflare Worker)',
+  tgRelayHint: 'Run this once on a foreign server as root. It connects out to SubMaster; it opens no port on that server.', tgRelayNew: 'New relay code', tgRelayNewQ: 'The current relay stops working until it gets the new code. Continue?',
+  tgRelayOn: 'Relay connected', tgRelayOff: 'Relay not connected', tgOk: 'Bot works', tgErr: 'Bot error', tgTest: 'Save and send a test message',
+});
+Object.assign(T.fa, {
+  tgT: 'بات تلگرام', tgHint: 'مدیریت کاربران از تلگرام و دریافت هشدارها. با ‎@BotFather بات بسازید و توکنش را اینجا بگذارید.',
+  tgMode: 'اتصال', tgOff: 'خاموش', tgDirect: 'مستقیم (این سرور به تلگرام وصل می‌شود)', tgRelay: 'از طریق سرور خارج (واسط)',
+  tgToken: 'توکن بات', tgTokenKeep: 'ذخیره شده؛ خالی = همان', tgAdmins: 'آیدی عددی تلگرام مدیرها (با کاما جدا)', tgAdminsHint: 'به بات پیام بدهید تا آیدی شما را بگوید.',
+  tgLang: 'زبان بات', tgAlerts: 'هشدارها: آفلاین/آنلاین شدن نود، تمام شدن حجم یا زمان کاربر', tgProxy: 'پروکسی (اختیاری): socks5://127.0.0.1:1080 یا http://…', tgApi: 'آدرس Bot API (اختیاری، مثلاً ورکر کلادفلر)',
+  tgRelayHint: 'این دستور را یک بار روی سرور خارج با root اجرا کنید. خودش به ساب‌مستر وصل می‌شود و پورتی روی آن سرور باز نمی‌کند.', tgRelayNew: 'کد واسط جدید', tgRelayNewQ: 'واسط فعلی تا کد جدید را نگیرد کار نمی‌کند. ادامه؟',
+  tgRelayOn: 'واسط وصل است', tgRelayOff: 'واسط وصل نیست', tgOk: 'بات کار می‌کند', tgErr: 'خطای بات', tgTest: 'ذخیره و ارسال پیام آزمایشی',
+});
+let TG = null, tgFilled = false;
+async function loadTg(force) {
+  try { TG = await api('telegram'); } catch { return; }
+  renderTg(force);
+}
+function renderTg(force) {
+  const fm = $('#tgForm'); if (!fm || !TG) return;
+  const status = `<p class="small">${TG.mode ? (TG.status.ok ? `<span class="pill">${t('tgOk')} ${esc(TG.status.bot || '')}</span>` : TG.status.lastErr ? `<span class="pill warn">${t('tgErr')}</span> <span class="mono small">${esc(TG.status.lastErr)}</span>` : '') : ''}
+    ${TG.mode === 'relay' ? (TG.relayOnline ? ` <span class="pill">${t('tgRelayOn')}${TG.relayIP ? ' · ' + esc(TG.relayIP) : ''}</span>` : ` <span class="pill gray">${t('tgRelayOff')}</span>`) : ''}</p>`;
+  if (tgFilled && !force && (fm.contains(document.activeElement) || fm._lang === lang)) { const st = fm.querySelector('#tgStatus'); if (st) st.innerHTML = status; return; }
+  fm._lang = lang;
+  fm.querySelector('#tgFields').innerHTML = `
+    <div class="form">
+      <label><span>${t('tgMode')}</span><select name="mode"><option value="">${t('tgOff')}</option><option value="direct"${TG.mode === 'direct' ? ' selected' : ''}>${t('tgDirect')}</option><option value="relay"${TG.mode === 'relay' ? ' selected' : ''}>${t('tgRelay')}</option></select></label>
+      <label><span>${t('tgToken')}</span><input name="token" dir="ltr" autocomplete="off" placeholder="${esc(TG.token ? TG.token + ' (' + t('tgTokenKeep') + ')' : '123456:ABC…')}"></label>
+      <label><span>${t('tgAdmins')}</span><input name="admins" dir="ltr" value="${esc((TG.admins || []).join(', '))}"><small class="muted">${t('tgAdminsHint')}</small></label>
+      <label><span>${t('tgLang')}</span><select name="lang"><option value="fa">فارسی</option><option value="en"${TG.lang === 'en' ? ' selected' : ''}>English</option></select></label>
+    </div>
+    ${chk('alerts', TG.alerts, t('tgAlerts'))}
+    <div class="form tg-direct${TG.mode === 'direct' ? '' : ' hidden'}">
+      <label><span>${t('tgProxy')}</span><input name="proxy" dir="ltr" value="${esc(TG.proxy || '')}"></label>
+      <label><span>${t('tgApi')}</span><input name="apiBase" dir="ltr" placeholder="https://api.telegram.org" value="${esc(TG.apiBase || '')}"></label>
+    </div>
+    <div class="tg-relay${TG.mode === 'relay' ? '' : ' hidden'}">
+      ${TG.relayCmd ? `<p class="muted small">${t('tgRelayHint')}</p><div class="sm-sub"><div class="mono sub-url">${esc(TG.relayCmd)}</div><div class="actions"><button class="btn small primary" type="button" data-copy="${esc(TG.relayCmd)}">${t('copy')}</button><button class="btn small ghost" type="button" id="tgNewRelay">${t('tgRelayNew')}</button></div></div>` : ''}
+    </div>
+    <div id="tgStatus">${status}</div>
+    <div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="tgTestBtn">${t('tgTest')}</button></div>`;
+  tgFilled = true;
+  const sel = fm.elements.mode;
+  sel.onchange = () => { fm.querySelector('.tg-direct').classList.toggle('hidden', sel.value !== 'direct'); fm.querySelector('.tg-relay').classList.toggle('hidden', sel.value !== 'relay'); };
+  const nr = fm.querySelector('#tgNewRelay'); if (nr) nr.onclick = () => { if (confirm(t('tgRelayNewQ'))) saveTg({ relay: 'new' }); };
+  fm.querySelector('#tgTestBtn').onclick = () => { const a = (fm.elements.admins.value.match(/\d+/) || [])[0]; saveTg({ test: a ? +a : 0 }); };
+}
+async function saveTg(extra = {}) {
+  const f = $('#tgForm').elements;
+  const body = Object.assign({ mode: f.mode.value, token: f.token.value, admins: f.admins.value, lang: f.lang.value, alerts: f.alerts.checked, proxy: f.proxy.value, apiBase: f.apiBase.value }, extra);
+  try { TG = await api('telegram', { body }); toast(t('saved')); renderTg(true); setTimeout(() => loadTg(false), 4000); } catch (er) { fail(er); }
+}
 const modeOf = s => s && (s.selectMode === 'only' || (!s.selectMode && s.includeNew === false)) ? 'only' : 'all';
 const modeSelect = (name, mode, id = '') => `<select name="${name}"${id ? ` id="${id}"` : ''}><option value="all"${mode !== 'only' ? ' selected' : ''}>${t('newAll')}</option><option value="only"${mode === 'only' ? ' selected' : ''}>${t('newOnly')}</option></select>`;
 const LANGS = [['en', 'English', 'English', false], ['fa', 'فارسی', 'Persian', true]];
@@ -685,6 +741,7 @@ function renderSettings() {
   $('#setSubBase').innerHTML = `${t('subBase')}: ${ltr(S.subBase)}`;
   renderNaming();
   renderDash();
+  loadTg(false);
 }
 // user dashboard card
 let dashFilled = false;
@@ -716,6 +773,8 @@ $('#dashForm').onsubmit = async e => {
   const body = { off: !f.get('on'), brand: f.get('brand'), footer: f.get('footer'), theme: f.get('theme'), lang: f.get('lang'), noPick: !f.get('pick'), apps };
   try { await api('dash', { body }); toast(t('saved')); dashFilled = false; load(); } catch (er) { fail(er); }
 };
+$('#tgForm').onsubmit = e => { e.preventDefault(); saveTg(); };
+$('#tgForm').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { e.preventDefault(); copy(b.dataset.copy); } });
 $('#setForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements;
   try { await api('settings', { body: { title: f.title.value, updateHours: +f.updateHours.value || 1, subHost: f.subHost.value, separator: f.separator.value } }); toast(t('saved')); setFilled = false; load(); }

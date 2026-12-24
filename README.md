@@ -185,6 +185,34 @@ Untick a node's inbounds (or delete the user) and the client is removed
 from that node. A node's name, flag and country (Nodes → Edit) are used
 for config names like a source's.
 
+
+### Telegram bot (v0.6.0)
+
+Settings → Telegram bot: make a bot with @BotFather, paste its token, add
+the admins' numeric Telegram ids (the bot tells anyone their id) and pick
+how SubMaster reaches Telegram:
+
+- **Direct**: the SubMaster server calls Telegram itself, optionally
+  through a proxy (`socks5://…`, `http://…`) or another Bot API address
+  (e.g. a Cloudflare Worker).
+- **Relay**: for an Iran server that cannot reach Telegram. The panel shows
+  one command; run it as root on any foreign server:
+
+  ```bash
+  bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/relay.sh) smn1.…
+  ```
+
+  The relay connects out to SubMaster's subscription port (like a node)
+  and opens no port on that server. Remove it with `relay.sh uninstall`.
+
+The bot: user list and search, new user (`/new name GB days`, every inbound
+the nodes share), user card with link + QR, +30 days, +10/+50 GB, pause,
+reset usage, new link, delete; node list; alerts when a node goes offline
+or comes back and when a user runs out of traffic or time.
+
+Node and relay traffic is sealed (AES-GCM) and compressed, and a node sends
+its client list only when it changes (usage at most once a minute).
+
 ## User dashboard (v0.3.0)
 
 A user who opens their subscription link **in a browser** gets a page
@@ -264,6 +292,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/ins
   (جمع همه نودها) و تاریخ انقضا بدهید. مصرف همه نودها جمع می‌شود و با تمام شدن
   حجم یا زمان، کاربر روی همه نودها متوقف می‌شود. کانفیگ‌های نود اول اشتراک
   می‌آیند و کانفیگ‌های منبع‌ها بعد از آن (مثلاً به‌عنوان زاپاس).
+- **بات تلگرام (v0.6.0)**: مدیریت کاربران و هشدارها از تلگرام؛ اتصال مستقیم یا از
+  طریق یک سرور خارج (واسط) که خودش به ساب‌مستر وصل می‌شود و پورتی باز نمی‌کند.
 
 - **منبع‌ها**: نام، پرچم، فعال/غیرفعال، User-Agent دلخواه، فاصله دریافت (پیش‌فرض
   ۱۰ دقیقه)، پروکسی اختیاری برای دریافت (اگر سرور ایران مستقیم به پنل خارج

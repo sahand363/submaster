@@ -17,7 +17,7 @@ import (
 	"golang.org/x/term"
 )
 
-var version = "0.5.0"
+var version = "0.6.0"
 
 const repo = "sahand363/submaster"
 
@@ -49,6 +49,8 @@ func main() {
 			return
 		}
 		runMenu(dir)
+	case "tg-relay":
+		relayMain(os.Args[2:])
 	case "update":
 		if err := selfUpdate(); err != nil {
 			fmt.Println("Update failed:", err)
@@ -77,6 +79,8 @@ func serve(dir string) {
 	go app.fetchLoop()
 	go app.usageLoop()
 	go app.nodeUsersLoop()
+	go app.tgLoop()
+	go app.tgAlertLoop()
 
 	var tlsCfg *tls.Config
 	if app.tls {

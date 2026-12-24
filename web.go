@@ -45,6 +45,8 @@ type App struct {
 	usage    *UsageStore
 	nodes    *nodeHub
 	nsync    nodeSync
+	relay    *nodeHub // the Telegram relay (telegram.go)
+	bot      *tgBot
 	nodeErrs map[string]string // "<user>/<node>" -> last error (nsync.mu)
 }
 
@@ -55,7 +57,7 @@ func NewApp(dir string) (*App, error) {
 	}
 	c := LoadPanelConfig(dir)
 	a := &App{dir: dir, cfg: c, store: st, sessions: map[string]time.Time{}, fails: map[string][]time.Time{},
-		rt: map[string]*srcRT{}, seen: map[string]time.Time{}, usage: OpenUsage(dir), nodes: newNodeHub(), nsync: nodeSync{kick: make(chan struct{}, 1), busy: map[string]bool{}}}
+		rt: map[string]*srcRT{}, seen: map[string]time.Time{}, usage: OpenUsage(dir), nodes: newNodeHub(), nsync: nodeSync{kick: make(chan struct{}, 1), busy: map[string]bool{}}, relay: newNodeHub(), bot: newTgBot()}
 	a.tls = c.CertFile != "" && c.KeyFile != ""
 	return a, nil
 }
@@ -263,6 +265,7 @@ func (a *App) Routes() http.Handler {
 	mux.HandleFunc(b+"api/node/delete", a.api(a.apiNodeDelete))
 	mux.HandleFunc(b+"api/node/test", a.api(a.apiNodeTest))
 	mux.HandleFunc(b+"api/node/remove", a.api(a.apiNodeRemoveClient))
+	mux.HandleFunc(b+"api/telegram", a.api(a.apiTelegram))
 	mux.HandleFunc(b, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == b || r.URL.Path == b+"index.html" {
 			w.Header().Set("Cache-Control", "no-store")
@@ -308,6 +311,10 @@ func (a *App) SubRoutes() http.Handler {
 func (a *App) subOrNode(w http.ResponseWriter, r *http.Request) {
 	if a.isNodePath(r.URL.Path) {
 		a.handleNodePoll(w, r)
+		return
+	}
+	if a.isRelayPath(r.URL.Path) {
+		a.handleRelayPoll(w, r)
 		return
 	}
 	a.handleSub(w, r)

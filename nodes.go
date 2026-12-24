@@ -41,12 +41,14 @@ type nodeRT struct {
 	LastErr  string        `json:"lastErr,omitempty"` // last refused poll (bad signature, clock)
 	ErrAt    int64         `json:"errAt,omitempty"`
 
-	queue   []NodeCmd
-	wake    chan struct{}
-	waiters map[string]chan NodeResult
-	nonces  map[string]int64
-	polling int
-	hung    bool // the node closed its held poll and has not come back
+	queue     []NodeCmd
+	wake      chan struct{}
+	waiters   map[string]chan NodeResult
+	nonces    map[string]int64
+	polling   int
+	hung      bool          // the node closed its held poll and has not come back
+	haveLists bool          // got the node's inbounds since SubMaster started
+	cut       chan struct{} // closed when a newer poll replaces the held one
 }
 
 func (r *nodeRT) online(now int64) bool {
@@ -153,37 +155,45 @@ func (h *nodeHub) call(ctx context.Context, id string, cmd NodeCmd) (NodeResult,
 
 // handleNodePoll: POST <sub path>_node/poll, the only door a node uses.
 func (a *App) handleNodePoll(w http.ResponseWriter, r *http.Request) {
+	a.servePoll(w, r, a.nodes, func(id string) (string, bool) {
+		for _, n := range a.store.Get().Nodes {
+			if n.ID == id {
+				return n.Key, true
+			}
+		}
+		return "", false
+	}, true)
+}
+
+// servePoll answers one long poll of a node (or of the Telegram relay,
+// which speaks the same protocol with its own hub and key).
+func (a *App) servePoll(w http.ResponseWriter, r *http.Request, h *nodeHub, keyOf func(string) (string, bool), lists bool) {
 	if r.Method != http.MethodPost {
 		http.NotFound(w, r)
 		return
 	}
 	id := r.Header.Get(nodeHdrID)
-	var node *Node
-	for _, n := range a.store.Get().Nodes {
-		if n.ID == id {
-			node = n
-		}
-	}
-	if node == nil {
-		http.Error(w, "unknown node: it was removed from SubMaster, pair again", http.StatusGone)
+	key, ok := keyOf(id)
+	if !ok {
+		http.Error(w, "unknown: it was removed from SubMaster, pair again", http.StatusGone)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, nodeMaxBody))
+	box, err := io.ReadAll(io.LimitReader(r.Body, nodeMaxBody))
 	if err != nil {
 		http.Error(w, "read error", 400)
 		return
 	}
-	if err := nodeVerify(node.Key, r.Header.Get(nodeHdrTs), r.Header.Get(nodeHdrSig), body); err != nil {
-		a.nodes.refuse(id, err.Error())
+	if err := nodeVerify(key, r.Header.Get(nodeHdrTs), r.Header.Get(nodeHdrSig), box); err != nil {
+		h.refuse(id, err.Error())
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
+	body, err := nodeOpen(key, box)
 	var p NodePoll
-	if err := json.Unmarshal(body, &p); err != nil || p.Nonce == "" {
+	if err != nil || json.Unmarshal(body, &p) != nil || p.Nonce == "" {
 		http.Error(w, "bad request", 400)
 		return
 	}
-	h := a.nodes
 	now := nowUnix()
 	h.mu.Lock()
 	rt := h.get(id)
@@ -202,38 +212,57 @@ func (a *App) handleNodePoll(w http.ResponseWriter, r *http.Request) {
 	rt.LastSeen, rt.App, rt.Ver, rt.Host, rt.IP = now, p.App, p.Ver, p.Host, clientIP(r)
 	rt.LastErr, rt.ErrAt, rt.hung = "", 0, false
 	if p.Inbounds != nil {
-		rt.Inbounds = p.Inbounds
+		rt.Inbounds, rt.haveLists = p.Inbounds, true
 	}
-	if p.Clients != nil {
+	if p.Clients != nil && p.Partial {
+		pos := map[string]int{}
+		for i, c := range rt.Clients {
+			pos[c.Email] = i
+		}
+		for _, c := range p.Clients {
+			if i, ok := pos[c.Email]; ok {
+				rt.Clients[i] = c
+			} else {
+				rt.Clients = append(rt.Clients, c)
+			}
+		}
+	} else if p.Clients != nil {
 		rt.Clients = p.Clients
 	}
+	want := lists && !rt.haveLists
 	for _, res := range p.Results {
 		if c, ok := rt.waiters[res.ID]; ok {
 			c <- res
 			delete(rt.waiters, res.ID)
 		}
 	}
-	// a newer poll from the same node ends an older one still held
-	rt.polling++
-	mine := rt.polling
-	wake := rt.wake
 	if p.Bye {
 		rt.hung = true
 		for _, q := range rt.queue {
 			if c, ok := rt.waiters[q.ID]; ok {
-				c <- NodeResult{ID: q.ID, Error: "the node's admin turned the link off"}
+				c <- NodeResult{ID: q.ID, Error: "the link was turned off on the other side"}
 				delete(rt.waiters, q.ID)
 			}
 		}
 		rt.queue = nil
 	}
-	hold := len(rt.queue) == 0 && len(p.Results) == 0 && !fresh && !p.Bye
+	// a newer poll from the same node ends an older one still held
+	rt.polling++
+	mine := rt.polling
+	wake := rt.wake
+	if rt.cut != nil {
+		close(rt.cut)
+	}
+	rt.cut = make(chan struct{})
+	cut := rt.cut
+	hold := len(rt.queue) == 0 && len(p.Results) == 0 && !fresh && !p.Bye && !want
 	h.mu.Unlock()
 
 	if hold {
 		t := time.NewTimer(nodeHoldSecs * time.Second)
 		select {
 		case <-wake:
+		case <-cut:
 		case <-t.C:
 		case <-r.Context().Done():
 			// the node hung up (turned off, restarted, network): offline now,
@@ -259,18 +288,24 @@ func (a *App) handleNodePoll(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.mu.Unlock()
-	out, _ := json.Marshal(NodeReply{Proto: nodeProto, Nonce: p.Nonce, Cmds: cmds})
+	out, _ := json.Marshal(NodeReply{Proto: nodeProto, Nonce: p.Nonce, Cmds: cmds, Want: want})
+	sealed := nodeSeal(key, out)
 	ts := nodeNow()
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", nodeCType)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set(nodeHdrTs, ts)
-	w.Header().Set(nodeHdrSig, nodeSign(node.Key, ts, out))
-	_, _ = io.Copy(w, bytes.NewReader(out))
+	w.Header().Set(nodeHdrSig, nodeSign(key, ts, sealed))
+	_, _ = io.Copy(w, bytes.NewReader(sealed))
 }
 
 // isNodePath: the poll address under the subscription path.
 func (a *App) isNodePath(p string) bool {
 	return p == a.cfg.SubPath+"_node/poll"
+}
+
+// isRelayPath: the Telegram relay's poll address.
+func (a *App) isRelayPath(p string) bool {
+	return p == a.cfg.SubPath+"_tg/poll"
 }
 
 func (a *App) nodeCode(st *State, n *Node) string {

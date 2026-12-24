@@ -1,6 +1,6 @@
 package main
 
-// Node protocol v1 (SubMaster v0.4.0 ↔ XRay One v1.1.0). The same file is
+// Node protocol v1 (SubMaster v0.6.0 ↔ XRay One v1.1.0; also the Telegram relay). The same file is
 // in both programs; keep them identical.
 //
 // A node (an XRay One panel, later SixRay) connects OUT to SubMaster, so it
@@ -15,9 +15,13 @@ package main
 //     way and repeats the request's nonce, so neither side trusts an
 //     unsigned, old or replayed message even over plain HTTP. The key never
 //     travels after pairing.
-//   - Every poll carries the node's shared inbounds, the clients SubMaster
-//     made there ("sm-" names) with their usage, and the results of the
-//     commands of the last answer. The answer carries new commands.
+//   - Both bodies are AES-256-GCM sealed with a key made from the pairing
+//     key, so over plain HTTP the traffic is opaque bytes (nothing for DPI
+//     to read: no JSON, no names, no links, no Telegram text).
+//   - A poll carries the results of the last answer's commands, and the
+//     node's shared inbounds and its "sm-" clients with their usage when
+//     they changed, every 5 minutes, or when the answer asked (Want). The
+//     answer carries new commands.
 //
 // What a node lets SubMaster do is small on purpose: list the inbounds the
 // node's admin shared, and create / change / pause / delete clients whose
@@ -25,12 +29,18 @@ package main
 // can be read or changed, and the node's admin can cut the link any time.
 
 import (
+	"bytes"
+	"compress/flate"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -46,7 +56,9 @@ const (
 	nodeHdrID     = "X-SM-Node"
 	nodeHdrTs     = "X-SM-Ts"
 	nodeHdrSig    = "X-SM-Sig"
-	nodeOnlineFor = 75 // seconds since the last poll
+	nodeOnlineFor = 75  // seconds since the last poll
+	nodeFullEvery = 300 // seconds between full lists from a node
+	nodeCType     = "application/octet-stream"
 )
 
 // NodeCode is what the pairing code holds.
@@ -114,13 +126,15 @@ type NodeCmd struct {
 	Limit    int64    `json:"limit,omitempty"`
 	Expiry   int64    `json:"expiry,omitempty"`
 	Disabled bool     `json:"disabled,omitempty"`
+	TG       *TgReq   `json:"tg,omitempty"`
 }
 
 type NodeResult struct {
-	ID    string   `json:"id"`
-	OK    bool     `json:"ok"`
-	Error string   `json:"error,omitempty"`
-	Links []string `json:"links,omitempty"`
+	ID    string          `json:"id"`
+	OK    bool            `json:"ok"`
+	Error string          `json:"error,omitempty"`
+	Links []string        `json:"links,omitempty"`
+	Data  json.RawMessage `json:"data,omitempty"` // op "tg": Telegram's answer
 }
 
 // NodePoll is the body a node sends.
@@ -129,9 +143,10 @@ type NodePoll struct {
 	Nonce    string        `json:"nonce"`
 	App      string        `json:"app"` // "xray-one", later "sixray"
 	Ver      string        `json:"ver"`
-	Host     string        `json:"host,omitempty"` // the node's panel address (shown only)
-	Inbounds []NodeInbound `json:"inbounds"`
-	Clients  []NodeClient  `json:"clients"`
+	Host     string        `json:"host,omitempty"`    // the node's panel address (shown only)
+	Inbounds []NodeInbound `json:"inbounds"`          // nil = unchanged since the last list
+	Clients  []NodeClient  `json:"clients"`           // nil = unchanged since the last list
+	Partial  bool          `json:"partial,omitempty"` // Clients holds only clients whose usage moved
 	Results  []NodeResult  `json:"results,omitempty"`
 	Bye      bool          `json:"bye,omitempty"` // the node's admin turned the link off
 }
@@ -141,7 +156,19 @@ type NodeReply struct {
 	Proto int       `json:"proto"`
 	Nonce string    `json:"nonce"`
 	Cmds  []NodeCmd `json:"cmds,omitempty"`
+	Want  bool      `json:"want,omitempty"`  // send the full lists with the next poll
 	Error string    `json:"error,omitempty"` // shown on the node, e.g. "node removed"
+}
+
+// TgReq: one Telegram Bot API call a relay makes for SubMaster (op "tg").
+type TgReq struct {
+	Token    string          `json:"token"` // the bot's token (the body is sealed)
+	Method   string          `json:"method"`
+	Params   json.RawMessage `json:"params,omitempty"`   // JSON object
+	File     []byte          `json:"file,omitempty"`     // uploaded as multipart field FileKey
+	FileKey  string          `json:"fileKey,omitempty"`  // e.g. "photo"
+	FileName string          `json:"fileName,omitempty"` // e.g. "qr.png"
+	Timeout  int             `json:"timeout,omitempty"`  // seconds (getUpdates)
 }
 
 func nodeSign(key, ts string, body []byte) string {
@@ -166,6 +193,44 @@ func nodeVerify(key, ts, sig string, body []byte) error {
 		return errors.New("bad signature")
 	}
 	return nil
+}
+
+// nodeSeal / nodeOpen: AES-256-GCM with a key made from the pairing key;
+// the 12-byte nonce goes first.
+func nodeAEAD(key string) cipher.AEAD {
+	k := sha256.Sum256([]byte("submaster-node-enc\x00" + key))
+	b, _ := aes.NewCipher(k[:])
+	g, _ := cipher.NewGCM(b)
+	return g
+}
+
+// The JSON is deflated first (lists of clients shrink several times).
+func nodeSeal(key string, plain []byte) []byte {
+	var z bytes.Buffer
+	w, _ := flate.NewWriter(&z, flate.BestSpeed)
+	_, _ = w.Write(plain)
+	_ = w.Close()
+	plain = z.Bytes()
+	g := nodeAEAD(key)
+	nonce := make([]byte, g.NonceSize())
+	_, _ = rand.Read(nonce)
+	return g.Seal(nonce, nonce, plain, nil)
+}
+
+func nodeOpen(key string, box []byte) ([]byte, error) {
+	g := nodeAEAD(key)
+	if len(box) < g.NonceSize() {
+		return nil, errors.New("bad body")
+	}
+	z, err := g.Open(nil, box[:g.NonceSize()], box[g.NonceSize():], nil)
+	if err != nil {
+		return nil, errors.New("bad body")
+	}
+	out, err := io.ReadAll(io.LimitReader(flate.NewReader(bytes.NewReader(z)), 64<<20))
+	if err != nil {
+		return nil, errors.New("bad body")
+	}
+	return out, nil
 }
 
 func nodeNow() string { return strconv.FormatInt(time.Now().Unix(), 10) }
