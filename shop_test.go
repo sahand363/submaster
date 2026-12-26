@@ -106,6 +106,29 @@ func TestShopFlow(t *testing.T) {
 	if !ft.find(`"cb"`) || ft.find("not an admin") || ft.find("مدیر این بات") {
 		t.Fatalf("customer should get the shop menu: %v", ft.calls)
 	}
+	if !ft.find(`"keyboard"`) || !ft.find("is_persistent") {
+		t.Fatalf("customer keyboard missing: %v", ft.calls)
+	}
+	// a keyboard button works like the inline one
+	ft.reset()
+	msg(&tgMessage{From: cust, Chat: tgChat{ID: 555}, Text: "🛒 خرید سرویس"})
+	if !ft.find(`"cp:p1"`) {
+		t.Fatalf("keyboard Buy should list the plans: %v", ft.calls)
+	}
+	ft.reset()
+	msg(&tgMessage{From: tgUser{ID: 100}, Chat: tgChat{ID: 100}, Text: "/start"})
+	if !ft.find(`"keyboard"`) || !ft.find(`"ul:0"`) {
+		t.Fatalf("admin keyboard: %v", ft.calls)
+	}
+	ft.reset()
+	msg(&tgMessage{From: tgUser{ID: 100}, Chat: tgChat{ID: 100}, Text: "🧾 Orders"})
+	if !ft.find("ol") {
+		t.Fatalf("admin keyboard Orders: %v", ft.calls)
+	}
+	a.tgSetCommands()
+	if !ft.find("setMyCommands") {
+		t.Fatal("commands")
+	}
 	// pick the plan: an invoice with the payment text
 	cb(cust, "cp:p1")
 	if !ft.find("6037-xxxx") || !ft.find("150,000") {

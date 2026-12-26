@@ -119,20 +119,20 @@ Object.assign(T.fa, {
 });
 // v0.4.0: nodes (XRay One panels that let SubMaster make clients)
 Object.assign(T.en, {
-  nodes: 'Nodes', nodesHint: 'XRay One panels paired with SubMaster. A node connects to SubMaster by itself and shares only the inbounds its admin ticks; SubMaster can make clients named sm-… on them.',
-  addNode: 'Add node', nodeName: 'Node name', nodeCode: 'Pairing code', nodeCodeHint: 'In XRay One: Settings → SubMaster node → paste this code → Save. The node connects within seconds. The code holds the node\'s key: keep it private.',
+  nodes: 'Nodes', nodesHint: 'XRay One or SixRay panels paired with SubMaster. A node connects to SubMaster by itself and shares only the inbounds its admin ticks; SubMaster can make clients named sm-… on them.',
+  addNode: 'Add node', nodeName: 'Node name', nodeCode: 'Pairing code', nodeCodeHint: 'In XRay One: Settings → SubMaster node; in SixRay: Dashboard → SubMaster. Paste this code → Save. The node connects within seconds. The code holds the node\'s key: keep it private.',
   nodeOnline: 'Online', nodeOffline: 'Offline', nodeNever: 'Waiting for the node', nodeShared: 'Shared inbounds', nodeClients: 'sm- clients', nodeTest: 'Test', nodeCodeBtn: 'Code',
   nodeRenew: 'New code', nodeRenewQ: 'Make a new code? The node stops working until you paste the new code there.', nodeDelQ: 'Remove this node from SubMaster? Its sm- clients stay on the node.',
-  nodeNoIb: 'The node shares no inbounds yet. Tick some in XRay One: Settings → SubMaster node.', noNodes: 'No nodes yet. Add one and paste its code into XRay One.',
+  nodeNoIb: 'The node shares no inbounds yet. Tick some in XRay One (Settings → SubMaster node) or SixRay (Dashboard → SubMaster).', noNodes: 'No nodes yet. Add one and paste its code into XRay One or SixRay.',
   testT: 'Test client', testHint: 'Makes the client sm-test on the inbounds you pick (1 hour, 1 GB), then shows its links so you can try them in your app.', testMake: 'Make test client', testLinks: 'Links of sm-test',
   removeC: 'Remove', removeQ: 'Remove this client from the node?', nodeErr: 'Refused poll', tunneled: 'via middle server', paused: 'paused', rename: 'Edit', nodeSeen: 'Last contact'
 });
 Object.assign(T.fa, {
-  nodes: 'نودها', nodesHint: 'پنل‌های XRay One که با ساب‌مستر جفت شده‌اند. نود خودش به ساب‌مستر وصل می‌شود و فقط اینباندهایی را که مدیرش تیک زده نشان می‌دهد؛ ساب‌مستر روی آن‌ها کلاینت‌هایی با نام sm-… می‌سازد.',
-  addNode: 'افزودن نود', nodeName: 'نام نود', nodeCode: 'کد جفت‌سازی', nodeCodeHint: 'در XRay One: تنظیمات ← نود ساب‌مستر ← این کد را بگذارید ← ذخیره. نود چند ثانیه بعد وصل می‌شود. کد کلید نود را دارد؛ آن را به کسی ندهید.',
+  nodes: 'نودها', nodesHint: 'پنل‌های XRay One یا SixRay که با ساب‌مستر جفت شده‌اند. نود خودش به ساب‌مستر وصل می‌شود و فقط اینباندهایی را که مدیرش تیک زده نشان می‌دهد؛ ساب‌مستر روی آن‌ها کلاینت‌هایی با نام sm-… می‌سازد.',
+  addNode: 'افزودن نود', nodeName: 'نام نود', nodeCode: 'کد جفت‌سازی', nodeCodeHint: 'در XRay One: تنظیمات ← نود ساب‌مستر؛ در SixRay: داشبورد ← ساب‌مستر. این کد را بگذارید ← ذخیره. نود چند ثانیه بعد وصل می‌شود. کد کلید نود را دارد؛ آن را به کسی ندهید.',
   nodeOnline: 'آنلاین', nodeOffline: 'آفلاین', nodeNever: 'منتظر اتصال نود', nodeShared: 'اینباندهای اشتراکی', nodeClients: 'کلاینت‌های sm-', nodeTest: 'تست', nodeCodeBtn: 'کد',
   nodeRenew: 'کد جدید', nodeRenewQ: 'کد جدید ساخته شود؟ نود تا وقتی کد جدید را آنجا نگذارید کار نمی‌کند.', nodeDelQ: 'این نود از ساب‌مستر حذف شود؟ کلاینت‌های sm- روی نود می‌مانند.',
-  nodeNoIb: 'نود هنوز اینباندی به اشتراک نگذاشته. در XRay One: تنظیمات ← نود ساب‌مستر، چند اینباند را تیک بزنید.', noNodes: 'هنوز نودی نیست. یک نود اضافه کنید و کدش را در XRay One بگذارید.',
+  nodeNoIb: 'نود هنوز اینباندی به اشتراک نگذاشته. در XRay One (تنظیمات ← نود ساب‌مستر) یا SixRay (داشبورد ← ساب‌مستر) چند اینباند را تیک بزنید.', noNodes: 'هنوز نودی نیست. یک نود اضافه کنید و کدش را در XRay One یا SixRay بگذارید.',
   testT: 'کلاینت تست', testHint: 'کلاینت sm-test را روی اینباندهای انتخابی می‌سازد (۱ ساعت، ۱ گیگ) و لینک‌هایش را نشان می‌دهد تا در اپ امتحان کنید.', testMake: 'ساخت کلاینت تست', testLinks: 'لینک‌های sm-test',
   removeC: 'حذف', removeQ: 'این کلاینت از نود حذف شود؟', nodeErr: 'اتصال ردشده', tunneled: 'از طریق سرور میانی', paused: 'متوقف', rename: 'ویرایش', nodeSeen: 'آخرین تماس'
 });

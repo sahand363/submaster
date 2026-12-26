@@ -213,6 +213,17 @@ or comes back and when a user runs out of traffic or time.
 Node and relay traffic is sealed (AES-GCM) and compressed, and a node sends
 its client list only when it changes (usage at most once a minute).
 
+### SixRay as a node (v0.7.1)
+
+SixRay v0.3.0 and newer pair like XRay One: in SixRay, Dashboard →
+SubMaster, paste the code from Nodes → Add, tick inbounds. Its links come
+with SixRay's country links. SixRay may run on the same server as
+SubMaster or on another one: the node only makes an outgoing request to
+SubMaster's subscription port, so nothing clashes.
+
+The bot keeps a keyboard under the chat (and a Menu button), so nobody has
+to type /start again.
+
 ### Sales in the bot (v0.7.0)
 
 Shop tab: turn sales on, write the payment details (card number, owner),

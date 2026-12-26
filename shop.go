@@ -399,6 +399,18 @@ func (a *App) shopMessage(m *tgMessage) {
 		a.shopReceipt(m.From, chat, fileID, doc, m.Caption)
 		return
 	}
+	if data := a.tgKeyShop(strings.TrimSpace(m.Text)); data != "" {
+		a.shopButton(m.From, chat, 0, data)
+		return
+	}
+	// /start and /menu (and the first message ever): the keyboard under the
+	// chat + the menu; anything else: the menu
+	cmd := strings.ToLower(strings.Split(strings.Fields(m.Text + " x")[0], "@")[0])
+	if cmd == "/start" || cmd == "/menu" || cmd == "/shop" {
+		a.tgSendKeys(chat, a.shopMenuText(st), a.shopKeys(st, m.From.ID))
+		a.shopShow(chat, 0, "👇", a.shopMenuKB(st, m.From.ID))
+		return
+	}
 	a.shopShow(chat, 0, a.shopMenuText(st), a.shopMenuKB(st, m.From.ID))
 }
 
@@ -527,9 +539,17 @@ func (a *App) shopButton(from tgUser, chat, msg int64, data string) {
 		}
 		a.tgSendLink(chat, u.ID)
 	case "ct":
+		if !st.Shop.TrialOn {
+			a.shopShow(chat, msg, a.tr("trialOff"), back)
+			return
+		}
 		a.shopTrial(from, chat, msg)
 	case "ch":
-		a.shopShow(chat, msg, "💬 "+a.tr("support")+"\n"+st.Shop.Support, back)
+		sup := st.Shop.Support
+		if sup == "" {
+			sup = "—"
+		}
+		a.shopShow(chat, msg, "💬 "+a.tr("support")+"\n"+sup, back)
 	}
 }
 
@@ -1104,7 +1124,115 @@ func init() {
 		"orders":        {"Orders", "سفارش‌ها"},
 		"newOrder":      {"New receipt", "رسید جدید"},
 		"backupSent":    {"Backup sent.", "بکاپ ارسال شد."},
+		"trialOff":      {"There is no free trial right now.", "فعلاً تست رایگان نداریم."},
+		"cmdStart":      {"Main menu", "منوی اصلی"},
+		"cmdOrders":     {"Orders waiting for approval", "سفارش‌های در انتظار تأیید"},
+		"cmdNew":        {"New user: name GB days", "کاربر جدید: نام حجم روز"},
+		"cmdFind":       {"Find a user", "جستجوی کاربر"},
+		"cmdShop":       {"Try the shop", "دیدن فروشگاه"},
+		"cmdBackup":     {"Get a backup now", "گرفتن بکاپ"},
 	} {
 		tgTexts[k] = v
+	}
+}
+
+// ---------- the keyboard under the chat (v0.7.1) ----------
+//
+// Telegram keeps a "reply keyboard" under the message box, so nobody has to
+// type /start again: its buttons send their own text, which tgKeyShop and
+// tgKeyAdmin turn back into the same actions as the inline buttons. Both
+// languages are accepted, so a keyboard sent before a language change still
+// works. The bot's "Menu" button lists the commands (tgSetCommands).
+
+type keyBtn struct{ k, data string }
+
+var shopKeyBtns = []keyBtn{{"buy", "cb"}, {"myServices", "cs"}, {"trial", "ct"}, {"support", "ch"}}
+var adminKeyBtns = []keyBtn{{"users", "ul:0"}, {"newUser", "nu"}, {"orders", "ol"}, {"nodes", "nl"}, {"find", "fd"}, {"menu", "m"}}
+
+var keyIcons = map[string]string{"buy": "🛒", "myServices": "📦", "trial": "🎁", "support": "💬", "users": "👥", "newUser": "➕", "orders": "🧾", "nodes": "🖥", "find": "🔎", "menu": "🏠"}
+
+func (a *App) keyLabel(k string) string { return keyIcons[k] + " " + a.tr(k) }
+
+func keyMatch(text string, list []keyBtn) string {
+	if text == "" {
+		return ""
+	}
+	for _, b := range list {
+		t := tgTexts[b.k]
+		for _, l := range t {
+			if text == keyIcons[b.k]+" "+l || text == l {
+				return b.data
+			}
+		}
+	}
+	return ""
+}
+
+func (a *App) tgKeyShop(text string) string { return keyMatch(text, shopKeyBtns) }
+
+func (a *App) tgKeyAdmin(text string) string {
+	if d := keyMatch(text, adminKeyBtns); d != "" {
+		return d
+	}
+	if d := keyMatch(text, shopKeyBtns); d == "cb" { // the admin keyboard has a Buy button only with the shop on
+		return "cm"
+	}
+	return ""
+}
+
+func (a *App) shopKeys(st *State, tg int64) [][]string {
+	row2 := []string{a.keyLabel("myServices")}
+	c := st.Shop.Customer(tg)
+	if st.Shop.TrialOn && (c == nil || !c.Trial) {
+		row2 = append(row2, a.keyLabel("trial"))
+	}
+	rows := [][]string{{a.keyLabel("buy")}, row2}
+	if st.Shop.Support != "" {
+		rows = append(rows, []string{a.keyLabel("support")})
+	}
+	return rows
+}
+
+func (a *App) adminKeys() [][]string {
+	rows := [][]string{
+		{a.keyLabel("users"), a.keyLabel("newUser")},
+		{a.keyLabel("orders"), a.keyLabel("nodes")},
+		{a.keyLabel("find"), a.keyLabel("menu")},
+	}
+	if a.store.Get().Shop.On {
+		rows = append(rows, []string{a.keyLabel("buy")})
+	}
+	return rows
+}
+
+// tgSendKeys sends a message that puts the keyboard under the chat.
+func (a *App) tgSendKeys(chat int64, text string, rows [][]string) {
+	keys := [][]map[string]string{}
+	for _, r := range rows {
+		row := []map[string]string{}
+		for _, t := range r {
+			row = append(row, map[string]string{"text": t})
+		}
+		keys = append(keys, row)
+	}
+	p := map[string]any{"chat_id": chat, "text": text, "disable_web_page_preview": true,
+		"reply_markup": map[string]any{"keyboard": keys, "resize_keyboard": true, "is_persistent": true}}
+	if _, err := a.tgCall("sendMessage", p, nil, 0); err != nil {
+		log.Printf("telegram send: %v", err)
+	}
+}
+
+// tgSetCommands fills the bot's Menu button: /start for everyone, the
+// admin commands in the admins' own chats.
+func (a *App) tgSetCommands() {
+	cmd := func(c, k string) map[string]string { return map[string]string{"command": c, "description": a.tr(k)} }
+	all := []map[string]string{cmd("start", "cmdStart")}
+	if _, err := a.tgCall("setMyCommands", map[string]any{"commands": all}, nil, 0); err != nil {
+		log.Printf("telegram commands: %v", err)
+		return
+	}
+	admin := []map[string]string{cmd("menu", "cmdStart"), cmd("orders", "cmdOrders"), cmd("new", "cmdNew"), cmd("find", "cmdFind"), cmd("shop", "cmdShop"), cmd("backup", "cmdBackup")}
+	for _, id := range a.store.Get().Telegram.Admins {
+		_, _ = a.tgCall("setMyCommands", map[string]any{"commands": admin, "scope": map[string]any{"type": "chat", "chat_id": id}}, nil, 0)
 	}
 }

@@ -258,6 +258,7 @@ func (a *App) tgLoop() {
 				}
 				_ = json.Unmarshal(me, &u)
 				a.bot.set(func(s *tgStatus) { s.Bot = "@" + u.Username })
+				go a.tgSetCommands()
 			}
 		}
 		a.bot.mu.Lock()
@@ -411,6 +412,19 @@ func (a *App) tgHandle(u tgUpdate) {
 		return
 	}
 	text := strings.TrimSpace(m.Text)
+	if data := a.tgKeyAdmin(text); data != "" { // a button of the keyboard under the chat
+		a.bot.mu.Lock()
+		delete(a.bot.ask, m.Chat.ID)
+		a.bot.mu.Unlock()
+		if data == "m" {
+			a.tgSend(m.Chat.ID, a.tgMenuText(), a.tgMenuKB())
+		} else if strings.HasPrefix(data, "c") {
+			a.shopButton(m.From, m.Chat.ID, 0, data)
+		} else {
+			a.tgButton(m.Chat.ID, 0, data, m.From.ID)
+		}
+		return
+	}
 	a.bot.mu.Lock()
 	ask := a.bot.ask[m.Chat.ID]
 	delete(a.bot.ask, m.Chat.ID)
@@ -419,6 +433,7 @@ func (a *App) tgHandle(u tgUpdate) {
 	cmd = strings.ToLower(strings.Split(cmd, "@")[0])
 	switch {
 	case cmd == "/start" || cmd == "/menu":
+		a.tgSendKeys(m.Chat.ID, "👋 SubMaster", a.adminKeys())
 		a.tgSend(m.Chat.ID, a.tgMenuText(), a.tgMenuKB())
 	case cmd == "/new":
 		a.tgNewUser(m.Chat.ID, arg)
