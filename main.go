@@ -17,7 +17,7 @@ import (
 	"golang.org/x/term"
 )
 
-var version = "0.6.0"
+var version = "0.7.0"
 
 const repo = "sahand363/submaster"
 
@@ -80,6 +80,7 @@ func serve(dir string) {
 	go app.usageLoop()
 	go app.nodeUsersLoop()
 	go app.tgLoop()
+	go app.tgBackupLoop()
 	go app.tgAlertLoop()
 
 	var tlsCfg *tls.Config

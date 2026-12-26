@@ -14,7 +14,8 @@ package main
 // ids). It lists and finds users, makes users on the nodes, renews them,
 // adds traffic, pauses, resets, gives the link and QR, and shows the nodes.
 // It also tells the admins when a node goes offline or comes back, and when
-// a user runs out of traffic or time. Sales come later.
+// a user runs out of traffic or time. Everyone else gets the shop when it is
+// on (v0.7.0, shop.go).
 
 import (
 	"bytes"
@@ -46,6 +47,10 @@ type TgSettings struct {
 	RelayID  string  `json:"relayID,omitempty"`
 	RelayKey string  `json:"relayKey,omitempty"`
 	Alerts   bool    `json:"alerts"` // node offline/online, users out of traffic/time
+	// backup to the admins (v0.7.0, shop.go)
+	NoBackup    bool  `json:"noBackup,omitempty"`
+	BackupHours int   `json:"backupHours,omitempty"` // 0 = 24
+	LastBackup  int64 `json:"lastBackup,omitempty"`
 }
 
 const tgDefaultAPI = "https://api.telegram.org"
@@ -111,6 +116,9 @@ func (a *App) tgCall(method string, params any, file *tgFile, timeout int) (json
 		req := &TgReq{Token: cfg.Token, Method: method, Params: pj, Timeout: timeout, File: fileData(file), FileKey: fileKey(file), FileName: fileName(file)}
 		res, err := a.relay.call(ctx, cfg.RelayID, NodeCmd{Op: "tg", Email: "", TG: req})
 		if err != nil {
+			if rs := a.relay.snapshot(cfg.RelayID); !rs.online(nowUnix()) {
+				return nil, errors.New("the relay is not connected")
+			}
 			return nil, err
 		}
 		raw = res.Data
@@ -209,6 +217,12 @@ func tgHTTP(base, proxy, token string, req *TgReq) ([]byte, error) {
 // ---------- relay hub ----------
 
 func (a *App) handleRelayPoll(w http.ResponseWriter, r *http.Request) {
+	if !a.bot.status().OK { // the relay is (back) here: try the bot again now
+		select {
+		case a.bot.kick <- struct{}{}:
+		default:
+		}
+	}
 	a.servePoll(w, r, a.relay, func(id string) (string, bool) {
 		t := a.store.Get().Telegram
 		if t.RelayID == "" || id != t.RelayID {
@@ -292,7 +306,10 @@ func (a *App) tgKick() {
 }
 
 type tgUser struct {
-	ID int64 `json:"id"`
+	ID        int64  `json:"id"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Username  string `json:"username"`
 }
 type tgChat struct {
 	ID int64 `json:"id"`
@@ -302,6 +319,14 @@ type tgMessage struct {
 	From tgUser `json:"from"`
 	Chat tgChat `json:"chat"`
 	Text string `json:"text"`
+	// a receipt (v0.7.0)
+	Caption string `json:"caption"`
+	Photo   []struct {
+		FileID string `json:"file_id"`
+	} `json:"photo"`
+	Document *struct {
+		FileID string `json:"file_id"`
+	} `json:"document"`
 }
 type tgUpdate struct {
 	ID       int64      `json:"update_id"`
@@ -353,18 +378,36 @@ func (a *App) tgEdit(chat, msg int64, text string, k kb) {
 func (a *App) tgHandle(u tgUpdate) {
 	if c := u.Callback; c != nil {
 		_, _ = a.tgCall("answerCallbackQuery", map[string]any{"callback_query_id": c.ID}, nil, 0)
-		if !a.tgAdmin(c.From.ID) || c.Message == nil {
+		if c.Message == nil {
 			return
 		}
-		a.tgButton(c.Message.Chat.ID, c.Message.ID, c.Data)
+		if strings.HasPrefix(c.Data, "c") { // the shop
+			a.shopButton(c.From, c.Message.Chat.ID, c.Message.ID, c.Data)
+			return
+		}
+		if !a.tgAdmin(c.From.ID) {
+			return
+		}
+		a.tgButton(c.Message.Chat.ID, c.Message.ID, c.Data, c.From.ID)
 		return
 	}
 	m := u.Message
 	if m == nil {
 		return
 	}
+	if m.Chat.ID != m.From.ID { // groups and channels: not answered
+		return
+	}
 	if !a.tgAdmin(m.From.ID) {
+		if a.store.Get().Shop.On {
+			a.shopMessage(m)
+			return
+		}
 		a.tgSend(m.Chat.ID, a.tr("notAdmin")+"\n"+strconv.FormatInt(m.From.ID, 10), nil)
+		return
+	}
+	if len(m.Photo) > 0 || m.Document != nil { // an admin trying the shop
+		a.shopMessage(m)
 		return
 	}
 	text := strings.TrimSpace(m.Text)
@@ -379,6 +422,14 @@ func (a *App) tgHandle(u tgUpdate) {
 		a.tgSend(m.Chat.ID, a.tgMenuText(), a.tgMenuKB())
 	case cmd == "/new":
 		a.tgNewUser(m.Chat.ID, arg)
+	case cmd == "/shop":
+		a.shopMessage(m)
+	case cmd == "/orders":
+		a.tgOrders(m.Chat.ID, 0)
+	case cmd == "/backup":
+		if err := a.tgSendBackup([]int64{m.Chat.ID}); err != nil {
+			a.tgSend(m.Chat.ID, "⚠️ "+err.Error(), nil)
+		}
 	case cmd == "/find":
 		a.tgUserList(m.Chat.ID, 0, 0, strings.TrimSpace(arg))
 	case ask == "new" && !strings.HasPrefix(text, "/"):
@@ -410,13 +461,19 @@ func (a *App) tgMenuText() string {
 }
 
 func (a *App) tgMenuKB() kb {
-	return kb{
+	k := kb{
 		{btn("👥 "+a.tr("users"), "ul:0"), btn("🖥 "+a.tr("nodes"), "nl")},
 		{btn("➕ "+a.tr("newUser"), "nu"), btn("🔎 "+a.tr("find"), "fd")},
 	}
+	st := a.store.Get()
+	if st.Shop.On || len(st.Shop.pending()) > 0 {
+		k = append(k, []map[string]string{btn(fmt.Sprintf("🧾 %s (%d)", a.tr("orders"), len(st.Shop.pending())), "ol"), btn("🛒 "+a.tr("buy"), "cm")})
+	}
+	k = append(k, []map[string]string{btn("💾 Backup", "bk")})
+	return k
 }
 
-func (a *App) tgButton(chat, msg int64, data string) {
+func (a *App) tgButton(chat, msg int64, data string, by int64) {
 	kind, rest, _ := strings.Cut(data, ":")
 	switch kind {
 	case "m":
@@ -443,6 +500,16 @@ func (a *App) tgButton(chat, msg int64, data string) {
 		a.tgUserAct(chat, msg, id, act)
 	case "ql":
 		a.tgSendLink(chat, rest)
+	case "ol":
+		a.tgOrders(chat, msg)
+	case "o":
+		a.tgOrderShow(chat, rest)
+	case "oa":
+		a.tgOrderAct(chat, msg, rest, by)
+	case "bk":
+		if err := a.tgSendBackup([]int64{chat}); err != nil {
+			a.tgSend(chat, "⚠️ "+err.Error(), nil)
+		}
 	}
 }
 
@@ -588,7 +655,7 @@ func (a *App) tgUserAct(chat, msg int64, id, act string) {
 	err := a.store.Update(func(s *State) error {
 		u := s.User(id)
 		if u == nil {
-			return errors.New(a.tr("gone"))
+			return errUserGone // a.tr inside Update would lock the store again
 		}
 		now := nowUnix()
 		switch act {
@@ -627,6 +694,9 @@ func (a *App) tgUserAct(chat, msg int64, id, act string) {
 		}
 		return nil
 	})
+	if err == errUserGone {
+		err = errors.New(a.tr("gone"))
+	}
 	if err != nil {
 		note = "⚠️ " + err.Error()
 	}
@@ -675,38 +745,10 @@ func (a *App) tgNewUser(chat int64, arg string) {
 		a.tgSend(chat, a.tr("newHow"), nil)
 		return
 	}
-	id := randHex(5)
-	err := a.store.Update(func(s *State) error {
-		u := &User{ID: id, Name: name, Token: newToken(), Enabled: true, InfoMode: "sum", Created: nowUnix(),
-			Limit: int64(gb * float64(gib)), NodePick: map[string][]string{}}
-		if days > 0 {
-			u.Expiry = nowUnix() + int64(days*86400)
-		}
-		for _, n := range s.Nodes {
-			for _, ib := range a.nodes.snapshot(n.ID).Inbounds {
-				u.NodePick[n.ID] = append(u.NodePick[n.ID], ib.ID)
-			}
-		}
-		if u.hasNodes() {
-			u.NodeEmail = newNodeEmail(name)
-		} else {
-			u.All, u.NodePick = true, nil
-		}
-		s.Users = append(s.Users, u)
-		return nil
-	})
+	id, err := a.makeUser(name, "", gb, days, nil, 0, false)
 	if err != nil {
 		a.tgSend(chat, "⚠️ "+err.Error(), nil)
 		return
-	}
-	a.nodeUsersKick()
-	// give the online nodes a few seconds to make the client and its links
-	for i := 0; i < 12; i++ {
-		time.Sleep(500 * time.Millisecond)
-		u := a.store.Get().User(id)
-		if u == nil || !u.hasNodes() || len(u.NodeLinks) > 0 {
-			break
-		}
 	}
 	a.tgUserCard(chat, 0, id, "✅ "+a.tr("made"))
 }
@@ -848,7 +890,7 @@ var tgTexts = map[string][2]string{ // en, fa
 	"back":       {"Back", "برگشت"},
 	"made":       {"User made.", "کاربر ساخته شد."},
 	"inbounds":   {"inbounds", "اینباند"},
-	"notAdmin":   {"You are not an admin of this bot. Your Telegram id:", "شما مدیر این بات نیستید. آیدی تلگرام شما:"},
+	"notAdmin":   {"You are not an admin of this bot. Your Telegram id:", "شما مدیر این بات نیستید. آیدی عددی تلگرام شما:"},
 	"nodeOff":    {"offline", "آفلاین شد"},
 	"nodeBack":   {"back online", "دوباره آنلاین شد"},
 	"ev_traffic": {"traffic used up", "حجمش تمام شد"},
@@ -873,15 +915,17 @@ func (a *App) tr(k string) string {
 func (a *App) apiTelegram(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		var in struct {
-			Mode    string `json:"mode"`
-			Token   string `json:"token"` // "" = keep
-			Admins  string `json:"admins"`
-			Proxy   string `json:"proxy"`
-			APIBase string `json:"apiBase"`
-			Lang    string `json:"lang"`
-			Alerts  bool   `json:"alerts"`
-			Relay   string `json:"relay"` // "new" = make a (new) relay code
-			Test    int64  `json:"test"`  // send a test message to this id
+			Mode      string `json:"mode"`
+			Token     string `json:"token"` // "" = keep
+			Admins    string `json:"admins"`
+			Proxy     string `json:"proxy"`
+			APIBase   string `json:"apiBase"`
+			Lang      string `json:"lang"`
+			Alerts    bool   `json:"alerts"`
+			Relay     string `json:"relay"`       // "new" = make a (new) relay code
+			Backup    int    `json:"backupHours"` // 0 = off (v0.7.0)
+			BackupNow bool   `json:"backupNow"`
+			Test      int64  `json:"test"` // send a test message to this id
 		}
 		if err := readJSON(r, &in); err != nil {
 			jsonErr(w, 400, err.Error())
@@ -923,6 +967,10 @@ func (a *App) apiTelegram(w http.ResponseWriter, r *http.Request) {
 			if in.Token != "" {
 				t.Token = in.Token
 			}
+			if in.Backup < 0 || in.Backup > 24*30 {
+				return errors.New("backup: 1 to 720 hours, 0 = off")
+			}
+			t.NoBackup, t.BackupHours = in.Backup == 0, in.Backup
 			if in.Relay == "new" || (t.Mode == "relay" && t.RelayID == "") {
 				t.RelayID, t.RelayKey = randHex(6), randHex(24)
 			}
@@ -943,6 +991,17 @@ func (a *App) apiTelegram(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		if in.BackupNow {
+			t := a.store.Get().Telegram
+			if len(t.Admins) == 0 {
+				jsonErr(w, 400, "no admin ids")
+				return
+			}
+			if err := a.tgSendBackup(t.Admins); err != nil {
+				jsonErr(w, 400, err.Error())
+				return
+			}
+		}
 	}
 	st := a.store.Get()
 	t := st.Telegram
@@ -957,7 +1016,7 @@ func (a *App) apiTelegram(w http.ResponseWriter, r *http.Request) {
 	jsonOK(w, map[string]any{
 		"mode": t.Mode, "token": tok, "admins": t.Admins, "proxy": t.Proxy, "apiBase": t.APIBase, "lang": orDefault(t.Lang, "fa"), "alerts": t.Alerts,
 		"status": a.bot.status(), "relayCode": code, "relayOnline": rs.online(nowUnix()), "relaySeen": rs.LastSeen, "relayIP": rs.IP, "relayErr": rs.LastErr,
-		"relayCmd": relayInstallCmd(code),
+		"relayCmd": relayInstallCmd(code), "backupHours": backupHoursOut(t), "lastBackup": t.LastBackup,
 	})
 }
 
@@ -966,4 +1025,14 @@ func relayInstallCmd(code string) string {
 		return ""
 	}
 	return "bash <(curl -fsSL https://raw.githubusercontent.com/" + repo + "/main/relay.sh) " + code
+}
+
+func backupHoursOut(t TgSettings) int {
+	if t.NoBackup {
+		return 0
+	}
+	if t.BackupHours <= 0 {
+		return 24
+	}
+	return t.BackupHours
 }

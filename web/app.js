@@ -185,6 +185,7 @@ function renderTg(force) {
       <label><span>${t('tgLang')}</span><select name="lang"><option value="fa">فارسی</option><option value="en"${TG.lang === 'en' ? ' selected' : ''}>English</option></select></label>
     </div>
     ${chk('alerts', TG.alerts, t('tgAlerts'))}
+    <div class="form"><label><span>${t('tgBackup')}</span><input name="backupHours" type="number" min="0" max="720" value="${TG.backupHours ?? 24}"><small class="muted">${t('tgBackupHint')}${TG.lastBackup ? ' · ' + t('tgBackupLast') + ': ' + ago(TG.lastBackup) : ''}</small></label></div>
     <div class="form tg-direct${TG.mode === 'direct' ? '' : ' hidden'}">
       <label><span>${t('tgProxy')}</span><input name="proxy" dir="ltr" value="${esc(TG.proxy || '')}"></label>
       <label><span>${t('tgApi')}</span><input name="apiBase" dir="ltr" placeholder="https://api.telegram.org" value="${esc(TG.apiBase || '')}"></label>
@@ -193,16 +194,17 @@ function renderTg(force) {
       ${TG.relayCmd ? `<p class="muted small">${t('tgRelayHint')}</p><div class="sm-sub"><div class="mono sub-url">${esc(TG.relayCmd)}</div><div class="actions"><button class="btn small primary" type="button" data-copy="${esc(TG.relayCmd)}">${t('copy')}</button><button class="btn small ghost" type="button" id="tgNewRelay">${t('tgRelayNew')}</button></div></div>` : ''}
     </div>
     <div id="tgStatus">${status}</div>
-    <div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="tgTestBtn">${t('tgTest')}</button></div>`;
+    <div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="tgTestBtn">${t('tgTest')}</button><button class="btn ghost" type="button" id="tgBkBtn">${t('tgBackupNow')}</button></div>`;
   tgFilled = true;
   const sel = fm.elements.mode;
   sel.onchange = () => { fm.querySelector('.tg-direct').classList.toggle('hidden', sel.value !== 'direct'); fm.querySelector('.tg-relay').classList.toggle('hidden', sel.value !== 'relay'); };
   const nr = fm.querySelector('#tgNewRelay'); if (nr) nr.onclick = () => { if (confirm(t('tgRelayNewQ'))) saveTg({ relay: 'new' }); };
   fm.querySelector('#tgTestBtn').onclick = () => { const a = (fm.elements.admins.value.match(/\d+/) || [])[0]; saveTg({ test: a ? +a : 0 }); };
+  fm.querySelector('#tgBkBtn').onclick = () => saveTg({ backupNow: true });
 }
 async function saveTg(extra = {}) {
   const f = $('#tgForm').elements;
-  const body = Object.assign({ mode: f.mode.value, token: f.token.value, admins: f.admins.value, lang: f.lang.value, alerts: f.alerts.checked, proxy: f.proxy.value, apiBase: f.apiBase.value }, extra);
+  const body = Object.assign({ mode: f.mode.value, token: f.token.value, admins: f.admins.value, lang: f.lang.value, alerts: f.alerts.checked, proxy: f.proxy.value, apiBase: f.apiBase.value, backupHours: Math.max(0, +f.backupHours.value || 0) }, extra);
   try { TG = await api('telegram', { body }); toast(t('saved')); renderTg(true); setTimeout(() => loadTg(false), 4000); } catch (er) { fail(er); }
 }
 const modeOf = s => s && (s.selectMode === 'only' || (!s.selectMode && s.includeNew === false)) ? 'only' : 'all';
@@ -282,7 +284,7 @@ $('#loginForm').onsubmit = async e => {
 $('#logoutBtn').onclick = async () => { await api('logout', { body: {} }).catch(() => {}); showLogin(); };
 
 // ---------- views ----------
-const views = ['dash', 'sources', 'configs', 'users', 'nodes', 'settings'];
+const views = ['dash', 'sources', 'configs', 'users', 'nodes', 'shop', 'settings'];
 let S = null, view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dash', cfgSrc = localStorage.getItem('submaster-cfgsrc') || '';
 function goView(v) {
   view = v; location.hash = v;
@@ -309,6 +311,7 @@ function render() {
   if (view === 'configs') renderCfgSelect();
   if (view === 'users') renderUsers();
   if (view === 'nodes') loadNodes();
+  if (view === 'shop') loadShop();
   if (view === 'settings') renderSettings();
 }
 
@@ -459,7 +462,7 @@ async function sourceForm(s) {
     try { const r = await api('naming/preview', { body: { source: read(), limit: 30 } }); renderPreview(box, r); } catch (er) { box.textContent = er.message; }
   }, 300);
   mountNamingUI(m, prev);
-  wireCountryPickers(m, prev);
+  wireCountryPickers(m, () => { autoFlag(m); if (typeof prev === 'function') prev(); });
   form.addEventListener('input', prev); form.addEventListener('change', e => {
     if (e.target.name === 'nameMode') m.querySelector('#sfOwn').classList.toggle('hidden', e.target.value !== 'own');
     prev();
@@ -859,7 +862,9 @@ $('#nodeList').addEventListener('click', async e => {
     return;
   }
   if (act === 'ren') {
-    const m = modal(`<h3>${t('nodeEditT')}</h3><form id="ne" class="form"><label><span>${t('nodeName')}</span><input name="name" required maxlength="60" value="${esc(n.name)}"></label><label><span>${t('flag')}</span><input name="flag" value="${esc(n.flag || '')}"></label><label><span>${t('countryCode')}</span><input name="country" dir="ltr" maxlength="2" value="${esc(n.country || '')}"></label><p class="err" id="neErr"></p><div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="nex">${t('cancel')}</button></div></form>`);
+    await ensureCountries();
+    const m = modal(`<h3>${t('nodeEditT')}</h3><form id="ne" class="form"><label><span>${t('nodeName')}</span><input name="name" required maxlength="60" value="${esc(n.name)}"></label><label><span>${t('nodeCountry')}</span>${countryPicker('country', n.country || '')}</label><label><span>${t('flag')}</span><input name="flag" value="${esc(n.flag || '')}"><small class="muted">${t('flagAuto')}</small></label><p class="err" id="neErr"></p><div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="nex">${t('cancel')}</button></div></form>`);
+    wireCountryPickers(m, () => autoFlag(m));
     m.querySelector('#nex').onclick = closeModal;
     m.querySelector('#ne').onsubmit = async ev => { ev.preventDefault(); const f = new FormData(ev.target); try { await api('node/save', { body: { id: n.id, name: f.get('name'), flag: f.get('flag'), country: f.get('country') } }); closeModal(); loadNodes(); load(); } catch (er) { m.querySelector('#neErr').textContent = er.message; } };
     return;
@@ -882,3 +887,123 @@ $('#nodeList').addEventListener('click', async e => {
   }
 });
 setInterval(() => { if (view === 'nodes' && document.visibilityState === 'visible' && $('#modal').classList.contains('hidden')) loadNodes(); }, 5000);
+
+// ---------- v0.7.0: flag follows the country picked ----------
+// The flag field fills itself from the country when it is empty or still
+// holds a country code / flag (a custom emoji is left alone).
+function autoFlag(root) {
+  const fl = root.querySelector('input[name=flag]'), cc = root.querySelector('.cp input[name=country]');
+  if (!fl || !cc || !cc.value) return;
+  const v = fl.value.trim();
+  const isFlag = /^[a-z]{2}$/i.test(v) || /^(\uD83C[\uDDE6-\uDDFF]){2}$/.test(v);
+  if (!v || isFlag) fl.value = cc.value;
+}
+
+// ---------- v0.7.0: shop ----------
+Object.assign(T.en, {
+  shopTab: 'Shop', shopHint: 'Sell plans in your Telegram bot: customers pick a plan, pay card to card and send the receipt; an admin approves it in the bot (or here) and the customer gets the service at once.',
+  shopSet: 'Shop settings', shopOn: 'Sell in the bot (everyone who is not an admin sees the shop)', shopWelcome: 'Welcome text (empty = default)', shopPay: 'Payment details shown with every invoice (card number, owner …)',
+  shopSupport: 'Support (e.g. @myadmin)', shopCur: 'Currency', shopTrial: 'Free trial, once per Telegram account', trialGB: 'Trial traffic, GB', trialHours: 'Trial length, hours',
+  planNodes: 'Nodes (none ticked = all nodes)', allNodes: 'All nodes', plans: 'Plans', addPlan: 'Add plan', noPlansYet: 'No plans yet.', planName: 'Plan name', planGB: 'Traffic, GB (0 = unlimited)', planDays: 'Days (0 = no expiry)', planPrice: 'Price',
+  planOff: 'Hidden (not for sale)', editPlan: 'Edit plan', orders: 'Orders', noOrders: 'No orders yet.', approve: 'Approve', reject: 'Reject', ordQ: 'Approve this order? The customer gets the service now.', rejQ: 'Reject this order?',
+  st_wait: 'waiting for receipt', st_pending: 'waiting for approval', st_done: 'approved', st_rejected: 'rejected', st_cancelled: 'cancelled', 'st_pending-busy': 'approving…',
+  renewOf: 'renew', shopNoBot: 'The Telegram bot is not working yet: set it up in Settings first.', customers: 'customers', unlimitedW: 'unlimited', noExp: 'no expiry', daysW: 'days',
+  tgBackup: 'Send a backup to the admins every … hours (0 = off)', tgBackupHint: 'The same file as Settings → Backup; restore it there.', tgBackupLast: 'last', tgBackupNow: 'Send a backup now',
+  nodeCountry: 'Country (for config names)', flagAuto: 'Empty = the country’s flag. You may put any emoji.'
+});
+Object.assign(T.fa, {
+  shopTab: 'فروش', shopHint: 'فروش پلن در بات تلگرام: مشتری پلن را انتخاب می‌کند، کارت‌به‌کارت پرداخت می‌کند و رسید را می‌فرستد؛ مدیر در بات (یا همین‌جا) تأیید می‌کند و سرویس همان لحظه برای مشتری ارسال می‌شود.',
+  shopSet: 'تنظیمات فروش', shopOn: 'فروش در بات (هر کسی که مدیر نیست فروشگاه را می‌بیند)', shopWelcome: 'متن خوش‌آمد (خالی = پیش‌فرض)', shopPay: 'اطلاعات پرداخت که با هر فاکتور نشان داده می‌شود (شماره کارت، نام صاحب کارت …)',
+  shopSupport: 'پشتیبانی (مثلاً ‎@myadmin)', shopCur: 'واحد پول', shopTrial: 'تست رایگان، یک بار برای هر حساب تلگرام', trialGB: 'حجم تست، گیگابایت', trialHours: 'مدت تست، ساعت',
+  planNodes: 'نودها (هیچ‌کدام تیک نخورد = همه نودها)', allNodes: 'همه نودها', plans: 'پلن‌ها', addPlan: 'افزودن پلن', noPlansYet: 'هنوز پلنی نیست.', planName: 'نام پلن', planGB: 'حجم، گیگابایت (۰ = نامحدود)', planDays: 'روز (۰ = بدون انقضا)', planPrice: 'قیمت',
+  planOff: 'مخفی (فروخته نمی‌شود)', editPlan: 'ویرایش پلن', orders: 'سفارش‌ها', noOrders: 'هنوز سفارشی نیست.', approve: 'تأیید', reject: 'رد', ordQ: 'این سفارش تأیید شود؟ سرویس همین الان برای مشتری ارسال می‌شود.', rejQ: 'این سفارش رد شود؟',
+  st_wait: 'منتظر رسید', st_pending: 'منتظر تأیید', st_done: 'تأیید شد', st_rejected: 'رد شد', st_cancelled: 'لغو شد', 'st_pending-busy': 'در حال تأیید…',
+  renewOf: 'تمدید', shopNoBot: 'بات تلگرام هنوز کار نمی‌کند؛ اول در تنظیمات راهش بیندازید.', customers: 'مشتری', unlimitedW: 'نامحدود', noExp: 'بدون انقضا', daysW: 'روز',
+  tgBackup: 'ارسال بکاپ برای مدیرها هر … ساعت (۰ = خاموش)', tgBackupHint: 'همان فایل تنظیمات ← پشتیبان‌گیری؛ از همان‌جا بازگردانی کنید.', tgBackupLast: 'آخرین', tgBackupNow: 'ارسال بکاپ الان',
+  nodeCountry: 'کشور (برای نام کانفیگ‌ها)', flagAuto: 'خالی = پرچم همان کشور. هر ایموجی دیگری هم می‌شود گذاشت.'
+});
+let SHOP = null, shopNodes = [], shopFilled = false;
+const money = n => (+n || 0).toLocaleString('en-US');
+async function loadShop() {
+  try { const [r, n] = await Promise.all([api('shop'), api('nodes')]); SHOP = r; shopNodes = n.nodes || []; renderShop(); } catch (e) { fail(e); }
+}
+function nodeChecks(name, picked) {
+  if (!shopNodes.length) return '';
+  return `<div class="sm-list">${shopNodes.map(n => `<label class="pitem"><input type="checkbox" name="${name}" value="${esc(n.id)}"${(picked || []).includes(n.id) ? ' checked' : ''}> <span>${esc(flagEmoji(n.flag))} ${esc(n.name)}</span></label>`).join('')}</div>`;
+}
+function nodeNames(ids) { return ids && ids.length ? ids.map(id => { const n = shopNodes.find(x => x.id === id); return n ? `${flagEmoji(n.flag)} ${n.name}` : id; }).join('، ') : t('allNodes'); }
+function renderShop() {
+  if (!SHOP) return;
+  const sh = SHOP.shop, cur = sh.currency || '';
+  $('#shopWarn').innerHTML = SHOP.botOK ? '' : `<div class="card sm-err">${t('shopNoBot')}</div>`;
+  const fm = $('#shopForm');
+  if (!shopFilled || fm._lang !== lang || !fm.contains(document.activeElement)) {
+    fm._lang = lang;
+    $('#shopFields').innerHTML = `
+      ${chk('on', sh.on, t('shopOn'))}
+      <p class="muted small">${SHOP.bot ? ltr(SHOP.bot) + ' · ' : ''}${SHOP.customers} ${t('customers')}</p>
+      <div class="form">
+        <label><span>${t('shopWelcome')}</span><textarea name="welcome" rows="2" dir="auto">${esc(sh.welcome || '')}</textarea></label>
+        <label><span>${t('shopPay')}</span><textarea name="payText" rows="3" dir="auto">${esc(sh.payText || '')}</textarea></label>
+        <label><span>${t('shopSupport')}</span><input name="support" dir="auto" value="${esc(sh.support || '')}"></label>
+        <label><span>${t('shopCur')}</span><input name="currency" dir="auto" value="${esc(cur)}"></label>
+      </div>
+      ${chk('trialOn', sh.trialOn, t('shopTrial'))}
+      <div class="form"><label><span>${t('trialGB')}</span><input name="trialGB" type="number" min="0" step="0.1" value="${sh.trialGB}"></label><label><span>${t('trialHours')}</span><input name="trialHours" type="number" min="1" max="720" value="${sh.trialHours}"></label></div>
+      ${shopNodes.length ? `<p class="small">${t('planNodes')}</p>${nodeChecks('trialNodes', sh.trialNodes)}` : ''}
+      <div class="actions"><button class="btn primary">${t('save')}</button></div>`;
+    shopFilled = true;
+  }
+  const pl = sh.plans || [];
+  $('#planList').innerHTML = pl.length ? pl.map((p, i) => `<div class="sm-row"><span class="sm-dot ${p.off ? 'gray' : 'ok'}"></span><div class="sm-main"><b>${esc(p.name)}</b>
+      <div class="muted small">${p.gb ? ltr(p.gb + ' GB') : t('unlimitedW')} · ${p.days ? p.days + ' ' + t('daysW') : t('noExp')} · ${ltr(money(p.price))} ${esc(cur)} · ${esc(nodeNames(p.nodes))}${p.off ? ' · ' + t('planOff') : ''}</div></div>
+      <div class="actions"><button class="btn small ghost" data-pl="up" data-i="${i}">↑</button><button class="btn small ghost" data-pl="down" data-i="${i}">↓</button><button class="btn small" data-pl="edit" data-i="${i}">${t('edit')}</button><button class="btn small ghost danger" data-pl="del" data-i="${i}">${t('del')}</button></div></div>`).join('')
+    : `<p class="muted">${t('noPlansYet')}</p>`;
+  const os = sh.orders || [];
+  $('#orderList').innerHTML = os.length ? os.map(o => `<div class="sm-row"><span class="sm-dot ${o.state === 'done' ? 'ok' : o.state === 'pending' ? 'warn' : o.state === 'rejected' ? 'bad' : 'gray'}"></span><div class="sm-main"><b>${esc(o.tgName)}</b> <span class="pill ${o.state === 'pending' ? 'warn' : 'gray'}">${t('st_' + o.state)}</span>
+      <div class="muted small">${esc(o.planName)}${o.renew ? ' · ' + t('renewOf') : ''} · ${ltr(money(o.price))} ${esc(cur)} · ${ltr(new Date(o.created * 1000).toLocaleString())} · ${ltr(String(o.tg))}</div></div>
+      ${o.state === 'pending' ? `<div class="actions"><button class="btn small primary" data-od="ok" data-id="${o.id}">${t('approve')}</button><button class="btn small ghost danger" data-od="no" data-id="${o.id}">${t('reject')}</button></div>` : ''}</div>`).join('')
+    : `<p class="muted">${t('noOrders')}</p>`;
+}
+$('#shopForm').onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const body = { on: !!f.get('on'), welcome: f.get('welcome') || '', payText: f.get('payText') || '', support: f.get('support') || '', currency: f.get('currency') || '',
+    trialOn: !!f.get('trialOn'), trialGB: +f.get('trialGB') || 0, trialHours: +f.get('trialHours') || 0, trialNodes: f.getAll('trialNodes') };
+  try { SHOP = await api('shop', { body }); toast(t('saved')); shopFilled = false; renderShop(); } catch (er) { fail(er); }
+};
+function planModal(p) {
+  p = p || { name: '', gb: 30, days: 30, price: 0, nodes: [], off: false };
+  const m = modal(`<h3>${p.id ? t('editPlan') : t('addPlan')}</h3><form id="pf" class="form">
+    <label><span>${t('planName')}</span><input name="name" required maxlength="40" dir="auto" value="${esc(p.name)}"></label>
+    <label><span>${t('planGB')}</span><input name="gb" type="number" min="0" step="0.1" value="${p.gb}"></label>
+    <label><span>${t('planDays')}</span><input name="days" type="number" min="0" max="3650" value="${p.days}"></label>
+    <label><span>${t('planPrice')} (${esc(SHOP.shop.currency || '')})</span><input name="price" type="number" min="0" value="${p.price}"></label>
+    ${shopNodes.length ? `<div><p class="small">${t('planNodes')}</p>${nodeChecks('nodes', p.nodes)}</div>` : ''}
+    ${chk('off', p.off, t('planOff'))}
+    <p class="err" id="pfErr"></p><div class="actions"><button class="btn primary">${t('save')}</button><button class="btn ghost" type="button" id="pfx">${t('cancel')}</button></div></form>`);
+  m.querySelector('#pfx').onclick = closeModal;
+  m.querySelector('#pf').onsubmit = async ev => {
+    ev.preventDefault(); const f = new FormData(ev.target);
+    const plan = { id: p.id || '', name: f.get('name'), gb: +f.get('gb') || 0, days: Math.round(+f.get('days') || 0), price: Math.round(+f.get('price') || 0), nodes: f.getAll('nodes'), off: !!f.get('off') };
+    try { await api('shop/plan', { body: { plan } }); closeModal(); loadShop(); } catch (er) { m.querySelector('#pfErr').textContent = er.message; }
+  };
+}
+$('#addPlan').onclick = () => planModal();
+$('#ordRefresh').onclick = () => loadShop();
+$('#planList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pl]'); if (!b) return;
+  const p = SHOP.shop.plans[+b.dataset.i]; if (!p) return;
+  const act = b.dataset.pl;
+  if (act === 'edit') return planModal(p);
+  if (act === 'del' && !confirm(t('del') + ' ' + p.name + '?')) return;
+  try { await api('shop/plan', { body: act === 'del' ? { plan: { id: p.id }, delete: true } : { plan: { id: p.id }, move: act === 'up' ? -1 : 1 } }); loadShop(); } catch (er) { fail(er); }
+});
+$('#orderList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-od]'); if (!b) return;
+  const ok = b.dataset.od === 'ok';
+  if (!confirm(ok ? t('ordQ') : t('rejQ'))) return;
+  b.disabled = true;
+  try { await api('shop/order', { body: { id: b.dataset.id, ok } }); toast(t('ok')); } catch (er) { fail(er); }
+  loadShop();
+});
+setInterval(() => { if (view === 'shop' && document.visibilityState === 'visible' && $('#modal').classList.contains('hidden') && !$('#shopForm').contains(document.activeElement)) loadShop(); }, 15000);

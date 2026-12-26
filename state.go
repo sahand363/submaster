@@ -134,6 +134,7 @@ type User struct {
 	NodeDown    map[string]int64    `json:"nodeDown,omitempty"`
 	AdjUp       int64               `json:"adjUp,omitempty"` // carried over (counter resets) and reset by the admin
 	AdjDown     int64               `json:"adjDown,omitempty"`
+	TgID        int64               `json:"tgID,omitempty"` // Telegram customer who owns it (v0.7.0, shop.go)
 }
 
 type Settings struct {
@@ -151,6 +152,7 @@ type State struct {
 	Settings Settings   `json:"settings"`
 	Nodes    []*Node    `json:"nodes,omitempty"` // v0.4.0 (nodes.go)
 	Telegram TgSettings `json:"telegram"`        // v0.6.0 (telegram.go)
+	Shop     Shop       `json:"shop"`            // v0.7.0 (shop.go)
 }
 
 func (s *State) Node(id string) *Node {
@@ -214,6 +216,7 @@ func (s *State) normalize() {
 			x.NameMode = nameModeDefault
 		}
 	}
+	s.Shop.normalize()
 	for _, u := range s.Users {
 		if u.InfoMode == "" {
 			u.InfoMode = "sum"

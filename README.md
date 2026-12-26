@@ -213,6 +213,25 @@ or comes back and when a user runs out of traffic or time.
 Node and relay traffic is sealed (AES-GCM) and compressed, and a node sends
 its client list only when it changes (usage at most once a minute).
 
+### Sales in the bot (v0.7.0)
+
+Shop tab: turn sales on, write the payment details (card number, owner),
+support contact, an optional free trial (once per Telegram account) and
+the plans (GB, days, price, which nodes; none ticked = all nodes).
+
+Everyone who is not an admin then gets the shop in the bot: buy a plan,
+pay card to card, send the receipt photo. Every admin gets the receipt
+with Approve / Reject; the first answer counts and the other admins'
+copies are updated. Approving makes the user on the plan's nodes (or
+renews it: days are added to what is left, traffic starts from zero) and
+sends the customer the link and QR. Customers see their services, renew
+them and get the link again. Orders can also be answered in the Shop tab.
+Admins: `/orders`, `/shop` (try the shop), `/backup`.
+
+Backup: the bot sends the admins the backup file (the same as Settings →
+Backup) every 24 hours by default; change it or turn it off in the bot
+settings.
+
 ## User dashboard (v0.3.0)
 
 A user who opens their subscription link **in a browser** gets a page
@@ -294,6 +313,10 @@ bash <(curl -fsSL https://raw.githubusercontent.com/sahand363/submaster/main/ins
   می‌آیند و کانفیگ‌های منبع‌ها بعد از آن (مثلاً به‌عنوان زاپاس).
 - **بات تلگرام (v0.6.0)**: مدیریت کاربران و هشدارها از تلگرام؛ اتصال مستقیم یا از
   طریق یک سرور خارج (واسط) که خودش به ساب‌مستر وصل می‌شود و پورتی باز نمی‌کند.
+- **فروش در بات (v0.7.0)**: تب «فروش»: پلن‌ها (حجم، روز، قیمت، نودها)، اطلاعات
+  کارت، پشتیبانی و تست رایگان. مشتری پلن را می‌خرد و عکس رسید را می‌فرستد؛ مدیر
+  در بات یا پنل تأیید می‌کند و لینک و QR برای مشتری می‌رود. تمدید از خود بات.
+  بکاپ خودکار برای مدیرها هر ۲۴ ساعت (قابل تغییر).
 
 - **منبع‌ها**: نام، پرچم، فعال/غیرفعال، User-Agent دلخواه، فاصله دریافت (پیش‌فرض
   ۱۰ دقیقه)، پروکسی اختیاری برای دریافت (اگر سرور ایران مستقیم به پنل خارج
