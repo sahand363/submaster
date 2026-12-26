@@ -70,6 +70,7 @@ type tgBot struct {
 	offset int64
 	alert  map[string]bool  // alerts already sent ("node:<id>:off", "user:<id>:traffic" …)
 	ask    map[int64]string // chat -> what the next text message answers
+	kb     map[int64]bool   // chats that got the keyboard since the start (v0.7.2)
 }
 
 func newTgBot() *tgBot {
@@ -412,17 +413,15 @@ func (a *App) tgHandle(u tgUpdate) {
 		return
 	}
 	text := strings.TrimSpace(m.Text)
+	if lc := strings.ToLower(strings.Split(strings.Fields(text + " x")[0], "@")[0]); lc != "/start" && lc != "/menu" && a.tgNeedKeys(m.Chat.ID) {
+		a.tgSendKeys(m.Chat.ID, "⌨️ "+a.tr("keysReady"), a.adminKeys())
+	}
+	if data := map[string]string{"/users": "ul:0", "/nodes": "nl", "/buy": "cm"}[strings.ToLower(strings.Split(text, "@")[0])]; data != "" {
+		a.tgDispatchKey(m, data)
+		return
+	}
 	if data := a.tgKeyAdmin(text); data != "" { // a button of the keyboard under the chat
-		a.bot.mu.Lock()
-		delete(a.bot.ask, m.Chat.ID)
-		a.bot.mu.Unlock()
-		if data == "m" {
-			a.tgSend(m.Chat.ID, a.tgMenuText(), a.tgMenuKB())
-		} else if strings.HasPrefix(data, "c") {
-			a.shopButton(m.From, m.Chat.ID, 0, data)
-		} else {
-			a.tgButton(m.Chat.ID, 0, data, m.From.ID)
-		}
+		a.tgDispatchKey(m, data)
 		return
 	}
 	a.bot.mu.Lock()
@@ -1050,4 +1049,33 @@ func backupHoursOut(t TgSettings) int {
 		return 24
 	}
 	return t.BackupHours
+}
+
+// tgDispatchKey runs a keyboard button or a menu command of an admin.
+func (a *App) tgDispatchKey(m *tgMessage, data string) {
+	a.bot.mu.Lock()
+	delete(a.bot.ask, m.Chat.ID)
+	a.bot.mu.Unlock()
+	if data == "m" {
+		a.tgSend(m.Chat.ID, a.tgMenuText(), a.tgMenuKB())
+	} else if strings.HasPrefix(data, "c") {
+		a.shopButton(m.From, m.Chat.ID, 0, data)
+	} else {
+		a.tgButton(m.Chat.ID, 0, data, m.From.ID)
+	}
+}
+
+// tgNeedKeys: true once per chat after a start, so people who never send
+// /start again still get the keyboard with their next message.
+func (a *App) tgNeedKeys(chat int64) bool {
+	a.bot.mu.Lock()
+	defer a.bot.mu.Unlock()
+	if a.bot.kb == nil {
+		a.bot.kb = map[int64]bool{}
+	}
+	if a.bot.kb[chat] {
+		return false
+	}
+	a.bot.kb[chat] = true
+	return true
 }

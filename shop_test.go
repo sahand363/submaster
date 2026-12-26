@@ -125,9 +125,15 @@ func TestShopFlow(t *testing.T) {
 	if !ft.find("ol") {
 		t.Fatalf("admin keyboard Orders: %v", ft.calls)
 	}
+	ft.reset()
+	msg(&tgMessage{From: cust, Chat: tgChat{ID: 555}, Text: "/services"})
+	if !ft.find("هنوز سرویسی ندارید") {
+		t.Fatalf("/services: %v", ft.calls)
+	}
+	ft.reset()
 	a.tgSetCommands()
-	if !ft.find("setMyCommands") {
-		t.Fatal("commands")
+	if !ft.find("setMyCommands") || len(ft.calls) < 2 {
+		t.Fatalf("commands: %v", ft.calls)
 	}
 	// pick the plan: an invoice with the payment text
 	cb(cust, "cp:p1")

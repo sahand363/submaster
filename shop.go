@@ -399,13 +399,20 @@ func (a *App) shopMessage(m *tgMessage) {
 		a.shopReceipt(m.From, chat, fileID, doc, m.Caption)
 		return
 	}
-	if data := a.tgKeyShop(strings.TrimSpace(m.Text)); data != "" {
+	cmd := strings.ToLower(strings.Split(strings.Fields(m.Text + " x")[0], "@")[0])
+	if cmd != "/start" && cmd != "/menu" && cmd != "/shop" && a.tgNeedKeys(chat) {
+		a.tgSendKeys(chat, "⌨️ "+a.tr("keysReady"), a.shopKeys(st, m.From.ID))
+	}
+	data := a.tgKeyShop(strings.TrimSpace(m.Text))
+	if data == "" {
+		data = map[string]string{"/buy": "cb", "/services": "cs", "/trial": "ct", "/support": "ch"}[cmd]
+	}
+	if data != "" {
 		a.shopButton(m.From, chat, 0, data)
 		return
 	}
-	// /start and /menu (and the first message ever): the keyboard under the
-	// chat + the menu; anything else: the menu
-	cmd := strings.ToLower(strings.Split(strings.Fields(m.Text + " x")[0], "@")[0])
+	// /start and /menu: the keyboard under the chat + the menu; anything
+	// else: the menu
 	if cmd == "/start" || cmd == "/menu" || cmd == "/shop" {
 		a.tgSendKeys(chat, a.shopMenuText(st), a.shopKeys(st, m.From.ID))
 		a.shopShow(chat, 0, "👇", a.shopMenuKB(st, m.From.ID))
@@ -980,6 +987,9 @@ func (a *App) apiShop(w http.ResponseWriter, r *http.Request) {
 			jsonErr(w, 500, err.Error())
 			return
 		}
+		if a.bot.status().Bot != "" { // the Menu button follows the shop settings
+			go a.tgSetCommands()
+		}
 	}
 	st := a.store.Get()
 	sh := st.Shop
@@ -1125,6 +1135,13 @@ func init() {
 		"newOrder":      {"New receipt", "رسید جدید"},
 		"backupSent":    {"Backup sent.", "بکاپ ارسال شد."},
 		"trialOff":      {"There is no free trial right now.", "فعلاً تست رایگان نداریم."},
+		"keysReady":     {"The buttons are under the message box now.", "دکمه‌ها از این به بعد پایین صفحه، زیر جای تایپ هستند."},
+		"cmdBuy":        {"Buy a plan", "خرید سرویس"},
+		"cmdServices":   {"My services", "سرویس‌های من"},
+		"cmdTrial":      {"Free trial", "تست رایگان"},
+		"cmdSupport":    {"Support", "پشتیبانی"},
+		"cmdUsers":      {"Users", "کاربران"},
+		"cmdNodes":      {"Nodes", "نودها"},
 		"cmdStart":      {"Main menu", "منوی اصلی"},
 		"cmdOrders":     {"Orders waiting for approval", "سفارش‌های در انتظار تأیید"},
 		"cmdNew":        {"New user: name GB days", "کاربر جدید: نام حجم روز"},
@@ -1207,6 +1224,7 @@ func (a *App) adminKeys() [][]string {
 
 // tgSendKeys sends a message that puts the keyboard under the chat.
 func (a *App) tgSendKeys(chat int64, text string, rows [][]string) {
+	a.tgNeedKeys(chat) // mark as sent
 	keys := [][]map[string]string{}
 	for _, r := range rows {
 		row := []map[string]string{}
@@ -1226,13 +1244,23 @@ func (a *App) tgSendKeys(chat int64, text string, rows [][]string) {
 // admin commands in the admins' own chats.
 func (a *App) tgSetCommands() {
 	cmd := func(c, k string) map[string]string { return map[string]string{"command": c, "description": a.tr(k)} }
+	st := a.store.Get()
 	all := []map[string]string{cmd("start", "cmdStart")}
+	if st.Shop.On {
+		all = append(all, cmd("buy", "cmdBuy"), cmd("services", "cmdServices"))
+		if st.Shop.TrialOn {
+			all = append(all, cmd("trial", "cmdTrial"))
+		}
+		if st.Shop.Support != "" {
+			all = append(all, cmd("support", "cmdSupport"))
+		}
+	}
 	if _, err := a.tgCall("setMyCommands", map[string]any{"commands": all}, nil, 0); err != nil {
 		log.Printf("telegram commands: %v", err)
 		return
 	}
-	admin := []map[string]string{cmd("menu", "cmdStart"), cmd("orders", "cmdOrders"), cmd("new", "cmdNew"), cmd("find", "cmdFind"), cmd("shop", "cmdShop"), cmd("backup", "cmdBackup")}
-	for _, id := range a.store.Get().Telegram.Admins {
+	admin := []map[string]string{cmd("menu", "cmdStart"), cmd("users", "cmdUsers"), cmd("nodes", "cmdNodes"), cmd("orders", "cmdOrders"), cmd("new", "cmdNew"), cmd("find", "cmdFind"), cmd("shop", "cmdShop"), cmd("backup", "cmdBackup")}
+	for _, id := range st.Telegram.Admins {
 		_, _ = a.tgCall("setMyCommands", map[string]any{"commands": admin, "scope": map[string]any{"type": "chat", "chat_id": id}}, nil, 0)
 	}
 }
